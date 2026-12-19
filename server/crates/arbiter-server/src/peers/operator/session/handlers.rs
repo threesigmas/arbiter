@@ -334,9 +334,154 @@ impl OperatorSession {
 
 #[cfg(test)]
 mod tests {
-    use crate::db::{self, models::{EvmWalletId, NewEvmWalletAccess}, schema::evm_wallet_access};
+    use super::super::{Error, OperatorSession};
+    use crate::{
+        actors::GlobalActors,
+        db::{
+            self,
+            models::{EvmWalletId, NewEvmWalletAccess},
+            schema::{evm_basic_grant, evm_wallet_access},
+            test_fixtures,
+        },
+        peers::operator::{OperatorConnection, OutOfBand},
+    };
+    use arbiter_proto::transport::{Error as TransportError, Sender};
     use diesel::{ExpressionMethods as _, QueryDsl as _, SelectableHelper};
     use diesel_async::{AsyncConnection, RunQueryDsl};
+
+    struct DiscardOutOfBand;
+
+    #[async_trait::async_trait]
+    impl Sender<OutOfBand> for DiscardOutOfBand {
+        async fn send(&mut self, _item: OutOfBand) -> Result<(), TransportError> {
+            Ok(())
+        }
+    }
+
+    async fn session(db: &db::DatabasePool) -> OperatorSession {
+        let actors = GlobalActors::spawn(db.clone())
+            .await
+            .expect("spawn global actors");
+        OperatorSession::new(
+            OperatorConnection::new(db.clone(), actors),
+            Box::new(DiscardOutOfBand),
+        )
+    }
+
+    async fn wallet_access_count(db: &db::DatabasePool) -> i64 {
+        let mut conn = db.get().await.expect("pool connection");
+        evm_wallet_access::table
+            .count()
+            .get_result(&mut conn)
+            .await
+            .expect("count wallet access")
+    }
+
+    /// Granting access to a wallet or SDK client that does not exist must be
+    /// rejected as a foreign-key violation and roll back the whole batch.
+    #[tokio::test]
+    async fn grant_rejects_unknown_wallet_or_client() {
+        let db = db::create_test_pool().await;
+        let (wallet_id, client_id) = {
+            let mut conn = db.get().await.expect("pool connection");
+            (
+                test_fixtures::insert_wallet(&mut conn).await,
+                test_fixtures::insert_client(&mut conn).await,
+            )
+        };
+        let mut session = session(&db).await;
+
+        let unknown_wallet = EvmWalletId::from_raw(wallet_id.to_raw() + 100);
+        let unknown_client = client_id + 100;
+        let batches = [
+            vec![NewEvmWalletAccess {
+                wallet_id: unknown_wallet,
+                client_id: unknown_client,
+            }],
+            vec![NewEvmWalletAccess {
+                wallet_id: unknown_wallet,
+                client_id,
+            }],
+            vec![NewEvmWalletAccess {
+                wallet_id,
+                client_id: unknown_client,
+            }],
+            // A valid entry in the same batch must not survive the rollback.
+            vec![
+                NewEvmWalletAccess {
+                    wallet_id,
+                    client_id,
+                },
+                NewEvmWalletAccess {
+                    wallet_id: unknown_wallet,
+                    client_id,
+                },
+            ],
+        ];
+
+        for entries in batches {
+            let result = session.handle_grant_evm_wallet_access(entries).await;
+            assert!(
+                matches!(result, Err(Error::ForeignKeyViolation)),
+                "expected a foreign-key violation, got {result:?}"
+            );
+            assert_eq!(wallet_access_count(&db).await, 0, "no row may be inserted");
+        }
+    }
+
+    #[tokio::test]
+    async fn grant_accepts_existing_wallet_and_client() {
+        let db = db::create_test_pool().await;
+        let (wallet_id, client_id) = {
+            let mut conn = db.get().await.expect("pool connection");
+            (
+                test_fixtures::insert_wallet(&mut conn).await,
+                test_fixtures::insert_client(&mut conn).await,
+            )
+        };
+        let mut session = session(&db).await;
+
+        session
+            .handle_grant_evm_wallet_access(vec![NewEvmWalletAccess {
+                wallet_id,
+                client_id,
+            }])
+            .await
+            .expect("grant wallet access");
+
+        assert_eq!(wallet_access_count(&db).await, 1);
+    }
+
+    /// `evm_basic_grant.wallet_access_id` is `ON DELETE RESTRICT`: revoking a
+    /// wallet access that a grant still uses must fail and keep the row.
+    #[tokio::test]
+    async fn revoke_rejects_wallet_access_with_grants() {
+        let db = db::create_test_pool().await;
+        let access = {
+            let mut conn = db.get().await.expect("pool connection");
+            let access = test_fixtures::insert_wallet_access(&mut conn, 1).await;
+            diesel::insert_into(evm_basic_grant::table)
+                .values((
+                    evm_basic_grant::wallet_access_id.eq(access.id),
+                    evm_basic_grant::chain_id.eq(1),
+                ))
+                .execute(&mut conn)
+                .await
+                .expect("insert grant");
+            access
+        };
+        let mut session = session(&db).await;
+
+        let result = session
+            .handle_revoke_evm_wallet_access(vec![access.id])
+            .await;
+
+        assert!(
+            matches!(result, Err(Error::ForeignKeyViolation)),
+            "expected a foreign-key violation, got {result:?}"
+        );
+        assert_eq!(wallet_access_count(&db).await, 1, "row must be kept");
+    }
 
     /// Regression test: revocation must delete by access-entry `id`, not by `wallet_id`.
     ///
@@ -349,13 +494,15 @@ mod tests {
         let pool = db::create_test_pool().await;
         let mut conn = pool.get().await.expect("pool connection");
 
+        let wallet_id = test_fixtures::insert_wallet(&mut conn).await;
+        let client_a = test_fixtures::insert_client(&mut conn).await;
+        let client_b = test_fixtures::insert_client(&mut conn).await;
+
         // Insert two access entries for the same wallet but different clients.
-        // entry A: id will be 1, wallet_id=1, client_id=10
-        // entry B: id will be 2, wallet_id=1, client_id=20
         let entry_a = diesel::insert_into(evm_wallet_access::table)
             .values(NewEvmWalletAccess {
-                wallet_id: EvmWalletId::from_raw(1),
-                client_id: 10,
+                wallet_id,
+                client_id: client_a,
             })
             .returning(EvmWalletAccess::as_select())
             .get_result(&mut *conn)
@@ -364,8 +511,8 @@ mod tests {
 
         let entry_b = diesel::insert_into(evm_wallet_access::table)
             .values(NewEvmWalletAccess {
-                wallet_id: EvmWalletId::from_raw(1),
-                client_id: 20,
+                wallet_id,
+                client_id: client_b,
             })
             .returning(EvmWalletAccess::as_select())
             .get_result(&mut *conn)
@@ -403,7 +550,7 @@ mod tests {
 
     /// Regression test: when `entry_id` and `wallet_id` differ, only the correct row is removed.
     ///
-    /// This specifically catches the case where `entry.id=5` and `wallet_id=1` are different values;
+    /// This specifically catches the case where `entry.id=6` and `wallet_id=2` are different values;
     /// the old bug would delete by `wallet_id`, potentially matching a completely different entry.
     #[tokio::test]
     async fn revoke_with_mismatched_wallet_and_entry_ids() {
@@ -414,22 +561,26 @@ mod tests {
 
         // Insert entries to force auto-increment IDs to diverge from wallet_ids.
         // We'll insert 5 placeholder entries first so that the real entry gets id=6.
-        for i in 1_i32..=5 {
+        let placeholder_wallet = test_fixtures::insert_wallet(&mut conn).await;
+        for _ in 1_i32..=5 {
+            let client_id = test_fixtures::insert_client(&mut conn).await;
             diesel::insert_into(evm_wallet_access::table)
                 .values(NewEvmWalletAccess {
-                    wallet_id: EvmWalletId::from_raw(99),
-                    client_id: i,
+                    wallet_id: placeholder_wallet,
+                    client_id,
                 })
                 .execute(&mut *conn)
                 .await
                 .expect("insert placeholder");
         }
 
-        // Real target: wallet_id=1, will get id=6.
+        // Real target: a second wallet, will get id=6.
+        let target_wallet = test_fixtures::insert_wallet(&mut conn).await;
+        let target_client = test_fixtures::insert_client(&mut conn).await;
         let target = diesel::insert_into(evm_wallet_access::table)
             .values(NewEvmWalletAccess {
-                wallet_id: EvmWalletId::from_raw(1),
-                client_id: 1,
+                wallet_id: target_wallet,
+                client_id: target_client,
             })
             .returning(EvmWalletAccess::as_select())
             .get_result(&mut *conn)
@@ -460,9 +611,9 @@ mod tests {
             .expect("count target");
         assert_eq!(remaining, 0, "target must be deleted by its entry id");
 
-        // Placeholders for wallet_id=99 must be untouched.
+        // Placeholders for the placeholder wallet must be untouched.
         let placeholders = evm_wallet_access::table
-            .filter(evm_wallet_access::wallet_id.eq(99))
+            .filter(evm_wallet_access::wallet_id.eq(placeholder_wallet))
             .count()
             .get_result::<i64>(&mut *conn)
             .await
