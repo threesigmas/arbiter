@@ -216,10 +216,10 @@ impl OperatorSession {
                     .await?;
             }
 
-            Result::<_, Error>::Ok(())
+            Ok::<_, diesel::result::Error>(())
         })
-        .await?;
-        Ok(())
+        .await
+        .map_err(Error::from_db_checking_foreign_keys)
     }
 
     #[message]
@@ -237,10 +237,10 @@ impl OperatorSession {
                     .await?;
             }
 
-            Result::<_, Error>::Ok(())
+            Ok::<_, diesel::result::Error>(())
         })
-        .await?;
-        Ok(())
+        .await
+        .map_err(Error::from_db_checking_foreign_keys)
     }
 
     #[message]

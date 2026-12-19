@@ -19,6 +19,11 @@ pub enum Error {
 
     #[error("Internal error: {message}")]
     Internal { message: Cow<'static, str> },
+
+    /// The change references a row that does not exist, or would remove a row
+    /// that other rows still reference (`ON DELETE RESTRICT`).
+    #[error("Rejected by a foreign-key constraint")]
+    ForeignKeyViolation,
 }
 
 impl From<crate::db::PoolError> for Error {
@@ -35,6 +40,31 @@ impl From<diesel::result::Error> for Error {
 }
 
 impl Error {
+    /// Like the `From<diesel::result::Error>` conversion, but keeps
+    /// foreign-key violations apart so callers can report them as a
+    /// rejected request rather than an internal failure.
+    pub(crate) fn from_db_checking_foreign_keys(err: diesel::result::Error) -> Self {
+        use diesel::result::{DatabaseErrorKind, Error as DieselError};
+
+        /// `SQLite` enforces `ON DELETE RESTRICT` with an internal
+        /// `RAISE(ABORT, ...)` trigger carrying this fixed message, so the
+        /// extended code is `SQLITE_CONSTRAINT_TRIGGER` and diesel reports
+        /// the error as [`DatabaseErrorKind::Unknown`].
+        const SQLITE_FOREIGN_KEY_MESSAGE: &str = "FOREIGN KEY constraint failed";
+
+        match &err {
+            DieselError::DatabaseError(DatabaseErrorKind::ForeignKeyViolation, _) => {
+                Self::ForeignKeyViolation
+            }
+            DieselError::DatabaseError(DatabaseErrorKind::Unknown, info)
+                if info.message() == SQLITE_FOREIGN_KEY_MESSAGE =>
+            {
+                Self::ForeignKeyViolation
+            }
+            _ => err.into(),
+        }
+    }
+
     pub fn internal(message: impl Into<Cow<'static, str>>) -> Self {
         Self::Internal {
             message: message.into(),

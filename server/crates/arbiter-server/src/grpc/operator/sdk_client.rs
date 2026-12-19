@@ -3,6 +3,7 @@ use crate::{
     grpc::Convert,
     peers::operator::{
         OperatorSession, OutOfBand,
+        session::Error as OperatorSessionError,
         session::handlers::{
             HandleGrantEvmWalletAccess, HandleListWalletAccess, HandleNewClientApprove,
             HandleRevokeEvmWalletAccess, HandleSdkClientList,
@@ -28,7 +29,7 @@ use arbiter_proto::proto::{
     shared::ClientInfo as ProtoClientMetadata,
 };
 
-use kameo::actor::ActorRef;
+use kameo::{actor::ActorRef, error::SendError};
 use tonic::Status;
 use tracing::{info, warn};
 
@@ -153,6 +154,12 @@ async fn handle_grant_wallet_access(
             info!("Successfully granted wallet access");
             Ok(None)
         }
+        Err(SendError::HandlerError(OperatorSessionError::ForeignKeyViolation)) => {
+            warn!("Rejected wallet access grant for an unknown wallet or SDK client");
+            Err(Status::failed_precondition(
+                "Wallet or SDK client does not exist",
+            ))
+        }
         Err(err) => {
             warn!(error = ?err, "Failed to grant wallet access");
             Err(Status::internal("Failed to grant wallet access"))
@@ -173,6 +180,12 @@ async fn handle_revoke_wallet_access(
         Ok(()) => {
             info!("Successfully revoked wallet access");
             Ok(None)
+        }
+        Err(SendError::HandlerError(OperatorSessionError::ForeignKeyViolation)) => {
+            warn!("Rejected revoking wallet access that grants or transaction logs still use");
+            Err(Status::failed_precondition(
+                "Wallet access is still used by grants or transaction logs",
+            ))
         }
         Err(err) => {
             warn!(error = ?err, "Failed to revoke wallet access");
