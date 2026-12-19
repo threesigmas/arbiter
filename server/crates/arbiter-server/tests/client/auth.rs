@@ -10,7 +10,7 @@ use arbiter_proto::{
 use arbiter_server::{
     actors::{GlobalActors, vault::Bootstrap},
     crypto::integrity,
-    db::{self, schema},
+    db::{self, schema, test_fixtures},
     peers::client::{ClientConnection, ClientCredentials, auth, connect_client},
 };
 
@@ -36,28 +36,9 @@ async fn insert_registered_client(
     pubkey: VerifyingKey<MlDsa87>,
     metadata: &ClientMetadata,
 ) {
-    use arbiter_server::db::schema::{client_metadata, program_client};
-
     let mut conn = db.get().await.unwrap();
-    let metadata_id: i32 = insert_into(client_metadata::table)
-        .values((
-            client_metadata::name.eq(&metadata.name),
-            client_metadata::description.eq(&metadata.description),
-            client_metadata::version.eq(&metadata.version),
-        ))
-        .returning(client_metadata::id)
-        .get_result(&mut conn)
-        .await
-        .unwrap();
-    let client_id: i32 = insert_into(program_client::table)
-        .values((
-            program_client::public_key.eq(pubkey.encode().0.to_vec()),
-            program_client::metadata_id.eq(metadata_id),
-        ))
-        .returning(program_client::id)
-        .get_result(&mut conn)
-        .await
-        .unwrap();
+    let client_id =
+        test_fixtures::insert_client_with(&mut conn, pubkey.encode().0.to_vec(), metadata).await;
 
     integrity::sign_entity(
         &mut conn,
@@ -340,7 +321,10 @@ pub async fn metadata_frozen_after_approval_ignores_reconnect_changes() {
             .first::<(String, Option<String>, Option<String>)>(&mut conn)
             .await
             .unwrap();
-        assert_eq!(metadata_count, 1, "frozen: no new metadata row on reconnect");
+        assert_eq!(
+            metadata_count, 1,
+            "frozen: no new metadata row on reconnect"
+        );
         assert_eq!(history_count, 0, "frozen: no history entry on reconnect");
         assert_eq!(
             current,
@@ -364,26 +348,13 @@ pub async fn challenge_auth_rejects_integrity_tag_mismatch() {
     let requested = metadata("client", Some("desc"), Some("1.0.0"));
 
     {
-        use arbiter_server::db::schema::{client_metadata, program_client};
         let mut conn = db.get().await.unwrap();
-        let metadata_id: i32 = insert_into(client_metadata::table)
-            .values((
-                client_metadata::name.eq(&requested.name),
-                client_metadata::description.eq(&requested.description),
-                client_metadata::version.eq(&requested.version),
-            ))
-            .returning(client_metadata::id)
-            .get_result(&mut conn)
-            .await
-            .unwrap();
-        insert_into(program_client::table)
-            .values((
-                program_client::public_key.eq(verifying_key(&new_key).encode().0.to_vec()),
-                program_client::metadata_id.eq(metadata_id),
-            ))
-            .execute(&mut conn)
-            .await
-            .unwrap();
+        test_fixtures::insert_client_with(
+            &mut conn,
+            verifying_key(&new_key).encode().0.to_vec(),
+            &requested,
+        )
+        .await;
     }
 
     let (server_transport, mut test_transport) = ChannelTransport::new();
