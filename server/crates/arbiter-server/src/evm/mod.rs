@@ -518,6 +518,7 @@ mod tests {
             SqliteTimestamp,
         },
         schema::{evm_basic_grant, evm_transaction_log},
+        test_fixtures,
     };
     use crate::evm::policies::ether_transfer::EtherTransfer;
     use crate::evm::policies::{
@@ -732,6 +733,7 @@ mod tests {
             ..shared_settings()
         };
 
+        test_fixtures::insert_wallet_access(&mut conn, WALLET_ACCESS_ID).await;
         let basic_grant = insert_basic_grant(&mut conn, &shared).await;
 
         insert_into(evm_transaction_log::table)
@@ -787,6 +789,7 @@ mod tests {
         let db = db::create_test_pool().await;
         let vault = bootstrapped_vault(&db).await;
         let engine = super::Engine::new(db.clone(), vault.clone());
+        test_fixtures::insert_wallet_access(&mut db.get().await.unwrap(), WALLET_ACCESS_ID).await;
 
         let full_grant = CombinedSettings {
             shared: SharedGrantSettings {

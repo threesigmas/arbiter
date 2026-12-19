@@ -29,6 +29,16 @@ const DAI: Address = address!("6B175474E89094C44Da98b954EedeAC495271d0F");
 
 const WALLET_ACCESS_ID: i32 = 1;
 
+/// Test database with a real wallet-access row `WALLET_ACCESS_ID` for the
+/// grants and logs these tests insert to reference.
+async fn test_db() -> db::DatabasePool {
+    let db = db::create_test_pool().await;
+    let mut conn = db.get().await.unwrap();
+    db::test_fixtures::insert_wallet_access(&mut conn, WALLET_ACCESS_ID).await;
+    drop(conn);
+    db
+}
+
 const RECIPIENT: Address = address!("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
 const OTHER: Address = address!("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb");
 const UNKNOWN_TOKEN: Address = address!("cccccccccccccccccccccccccccccccccccccccc");
@@ -72,6 +82,22 @@ async fn insert_basic(conn: &mut DatabaseConnection, revoked: bool) -> EvmBasicG
             revoked_at: revoked.then(|| SqliteTimestamp(Utc::now())),
         })
         .returning(EvmBasicGrant::as_select())
+        .get_result(conn)
+        .await
+        .unwrap()
+}
+
+/// Inserts the `evm_transaction_log` row a token-transfer log entry belongs to.
+async fn insert_transaction_log(conn: &mut DatabaseConnection, basic: &EvmBasicGrant) -> i32 {
+    insert_into(db::schema::evm_transaction_log::table)
+        .values(db::models::NewEvmTransactionLog {
+            grant_id: basic.id,
+            wallet_access_id: WALLET_ACCESS_ID,
+            chain_id: CHAIN_ID.into(),
+            eth_value: utils::u256_to_bytes(U256::ZERO).to_vec(),
+            signed_at: SqliteTimestamp(Utc::now()),
+        })
+        .returning(db::schema::evm_transaction_log::id)
         .get_result(conn)
         .await
         .unwrap()
@@ -132,7 +158,7 @@ fn analyze_empty_calldata_returns_none() {
 
 #[tokio::test]
 async fn evaluate_rejects_nonzero_eth_value() {
-    let db = db::create_test_pool().await;
+    let db = test_db().await;
     let mut conn = db.get().await.unwrap();
 
     let grant = Grant {
@@ -163,7 +189,7 @@ async fn evaluate_rejects_nonzero_eth_value() {
 
 #[tokio::test]
 async fn evaluate_passes_any_recipient_when_no_restriction() {
-    let db = db::create_test_pool().await;
+    let db = test_db().await;
     let mut conn = db.get().await.unwrap();
 
     let grant = Grant {
@@ -185,7 +211,7 @@ async fn evaluate_passes_any_recipient_when_no_restriction() {
 
 #[tokio::test]
 async fn evaluate_passes_matching_restricted_recipient() {
-    let db = db::create_test_pool().await;
+    let db = test_db().await;
     let mut conn = db.get().await.unwrap();
 
     let grant = Grant {
@@ -207,7 +233,7 @@ async fn evaluate_passes_matching_restricted_recipient() {
 
 #[tokio::test]
 async fn evaluate_rejects_wrong_restricted_recipient() {
-    let db = db::create_test_pool().await;
+    let db = test_db().await;
     let mut conn = db.get().await.unwrap();
 
     let grant = Grant {
@@ -232,7 +258,7 @@ async fn evaluate_rejects_wrong_restricted_recipient() {
 
 #[tokio::test]
 async fn evaluate_passes_volume_at_exact_limit() {
-    let db = db::create_test_pool().await;
+    let db = test_db().await;
     let mut conn = db.get().await.unwrap();
 
     let basic = insert_basic(&mut conn, false).await;
@@ -242,10 +268,11 @@ async fn evaluate_passes_volume_at_exact_limit() {
         .unwrap();
 
     // Record a past transfer of 900, with current transfer 100 => exactly 1000 limit
+    let log_id = insert_transaction_log(&mut conn, &basic).await;
     insert_into(db::schema::evm_token_transfer_log::table)
         .values(db::models::NewEvmTokenTransferLog {
             grant_id,
-            log_id: 0,
+            log_id,
             chain_id: CHAIN_ID.into(),
             token_contract: DAI.to_vec(),
             recipient_address: RECIPIENT.to_vec(),
@@ -277,7 +304,7 @@ async fn evaluate_passes_volume_at_exact_limit() {
 
 #[tokio::test]
 async fn evaluate_rejects_volume_over_limit() {
-    let db = db::create_test_pool().await;
+    let db = test_db().await;
     let mut conn = db.get().await.unwrap();
 
     let basic = insert_basic(&mut conn, false).await;
@@ -286,10 +313,11 @@ async fn evaluate_rejects_volume_over_limit() {
         .await
         .unwrap();
 
+    let log_id = insert_transaction_log(&mut conn, &basic).await;
     insert_into(db::schema::evm_token_transfer_log::table)
         .values(db::models::NewEvmTokenTransferLog {
             grant_id,
-            log_id: 0,
+            log_id,
             chain_id: CHAIN_ID.into(),
             token_contract: DAI.to_vec(),
             recipient_address: RECIPIENT.to_vec(),
@@ -321,7 +349,7 @@ async fn evaluate_rejects_volume_over_limit() {
 
 #[tokio::test]
 async fn evaluate_no_volume_limits_always_passes() {
-    let db = db::create_test_pool().await;
+    let db = test_db().await;
     let mut conn = db.get().await.unwrap();
 
     let grant = Grant {
@@ -348,7 +376,7 @@ async fn evaluate_no_volume_limits_always_passes() {
 
 #[tokio::test]
 async fn try_find_grant_roundtrip() {
-    let db = db::create_test_pool().await;
+    let db = test_db().await;
     let mut conn = db.get().await.unwrap();
 
     let basic = insert_basic(&mut conn, false).await;
@@ -375,7 +403,7 @@ async fn try_find_grant_roundtrip() {
 
 #[tokio::test]
 async fn try_find_grant_revoked_returns_none() {
-    let db = db::create_test_pool().await;
+    let db = test_db().await;
     let mut conn = db.get().await.unwrap();
 
     let basic = insert_basic(&mut conn, true).await;
@@ -393,7 +421,7 @@ async fn try_find_grant_revoked_returns_none() {
 
 #[tokio::test]
 async fn try_find_grant_unknown_token_returns_none() {
-    let db = db::create_test_pool().await;
+    let db = test_db().await;
     let mut conn = db.get().await.unwrap();
 
     let basic = insert_basic(&mut conn, false).await;
@@ -446,7 +474,7 @@ proptest::proptest! {
 
 #[tokio::test]
 async fn find_all_grants_empty_db() {
-    let db = db::create_test_pool().await;
+    let db = test_db().await;
     let mut conn = db.get().await.unwrap();
     let all = TokenTransfer::find_all_grants(&mut *conn).await.unwrap();
     assert!(all.is_empty());
@@ -454,7 +482,7 @@ async fn find_all_grants_empty_db() {
 
 #[tokio::test]
 async fn find_all_grants_excludes_revoked() {
-    let db = db::create_test_pool().await;
+    let db = test_db().await;
     let mut conn = db.get().await.unwrap();
 
     let settings = make_settings(None, Some(1_000));
@@ -473,7 +501,7 @@ async fn find_all_grants_excludes_revoked() {
 
 #[tokio::test]
 async fn find_all_grants_loads_volume_limits() {
-    let db = db::create_test_pool().await;
+    let db = test_db().await;
     let mut conn = db.get().await.unwrap();
 
     let basic = insert_basic(&mut conn, false).await;
@@ -493,7 +521,7 @@ async fn find_all_grants_loads_volume_limits() {
 
 #[tokio::test]
 async fn find_all_grants_multiple_grants_batch_loaded() {
-    let db = db::create_test_pool().await;
+    let db = test_db().await;
     let mut conn = db.get().await.unwrap();
 
     let b1 = insert_basic(&mut conn, false).await;
