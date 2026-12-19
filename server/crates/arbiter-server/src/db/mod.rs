@@ -10,6 +10,8 @@ use tracing::info;
 
 pub mod models;
 pub mod schema;
+#[cfg(test)]
+pub mod test_fixtures;
 
 pub type DatabaseConnection = SyncConnectionWrapper<SqliteConnection>;
 pub type DatabasePool = diesel_async::pooled_connection::bb8::Pool<DatabaseConnection>;

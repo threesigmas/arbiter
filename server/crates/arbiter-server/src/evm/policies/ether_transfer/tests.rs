@@ -23,6 +23,16 @@ use diesel::{SelectableHelper, insert_into};
 use diesel_async::RunQueryDsl;
 
 const WALLET_ACCESS_ID: i32 = 1;
+
+/// Test database with a real wallet-access row `WALLET_ACCESS_ID` for the
+/// grants and logs these tests insert to reference.
+async fn test_db() -> db::DatabasePool {
+    let db = db::create_test_pool().await;
+    let mut conn = db.get().await.unwrap();
+    db::test_fixtures::insert_wallet_access(&mut conn, WALLET_ACCESS_ID).await;
+    drop(conn);
+    db
+}
 const CHAIN_ID: alloy::primitives::ChainId = 1;
 
 const ALLOWED: Address = address!("1111111111111111111111111111111111111111");
@@ -105,7 +115,7 @@ fn analyze_rejects_nonempty_calldata() {
 
 #[tokio::test]
 async fn evaluate_passes_for_allowed_target() {
-    let db = db::create_test_pool().await;
+    let db = test_db().await;
     let mut conn = db.get().await.unwrap();
 
     let grant = Grant {
@@ -126,7 +136,7 @@ async fn evaluate_passes_for_allowed_target() {
 
 #[tokio::test]
 async fn evaluate_rejects_disallowed_target() {
-    let db = db::create_test_pool().await;
+    let db = test_db().await;
     let mut conn = db.get().await.unwrap();
 
     let grant = Grant {
@@ -150,7 +160,7 @@ async fn evaluate_rejects_disallowed_target() {
 
 #[tokio::test]
 async fn evaluate_passes_when_volume_within_limit() {
-    let db = db::create_test_pool().await;
+    let db = test_db().await;
     let mut conn = db.get().await.unwrap();
 
     let basic = insert_basic(&mut conn, false).await;
@@ -192,7 +202,7 @@ async fn evaluate_passes_when_volume_within_limit() {
 
 #[tokio::test]
 async fn evaluate_rejects_volume_over_limit() {
-    let db = db::create_test_pool().await;
+    let db = test_db().await;
     let mut conn = db.get().await.unwrap();
 
     let basic = insert_basic(&mut conn, false).await;
@@ -234,7 +244,7 @@ async fn evaluate_rejects_volume_over_limit() {
 
 #[tokio::test]
 async fn evaluate_passes_at_exactly_volume_limit() {
-    let db = db::create_test_pool().await;
+    let db = test_db().await;
     let mut conn = db.get().await.unwrap();
 
     let basic = insert_basic(&mut conn, false).await;
@@ -277,7 +287,7 @@ async fn evaluate_passes_at_exactly_volume_limit() {
 
 #[tokio::test]
 async fn try_find_grant_roundtrip() {
-    let db = db::create_test_pool().await;
+    let db = test_db().await;
     let mut conn = db.get().await.unwrap();
 
     let basic = insert_basic(&mut conn, false).await;
@@ -301,7 +311,7 @@ async fn try_find_grant_roundtrip() {
 
 #[tokio::test]
 async fn try_find_grant_revoked_returns_none() {
-    let db = db::create_test_pool().await;
+    let db = test_db().await;
     let mut conn = db.get().await.unwrap();
 
     let basic = insert_basic(&mut conn, true).await;
@@ -318,7 +328,7 @@ async fn try_find_grant_revoked_returns_none() {
 
 #[tokio::test]
 async fn try_find_grant_wrong_target_returns_none() {
-    let db = db::create_test_pool().await;
+    let db = test_db().await;
     let mut conn = db.get().await.unwrap();
 
     let basic = insert_basic(&mut conn, false).await;
@@ -366,7 +376,7 @@ proptest::proptest! {
 
 #[tokio::test]
 async fn find_all_grants_empty_db() {
-    let db = db::create_test_pool().await;
+    let db = test_db().await;
     let mut conn = db.get().await.unwrap();
     let all = EtherTransfer::find_all_grants(&mut *conn).await.unwrap();
     assert!(all.is_empty());
@@ -374,7 +384,7 @@ async fn find_all_grants_empty_db() {
 
 #[tokio::test]
 async fn find_all_grants_excludes_revoked() {
-    let db = db::create_test_pool().await;
+    let db = test_db().await;
     let mut conn = db.get().await.unwrap();
 
     let settings = make_settings(vec![ALLOWED], 1_000_000);
@@ -394,7 +404,7 @@ async fn find_all_grants_excludes_revoked() {
 
 #[tokio::test]
 async fn find_all_grants_multiple_targets() {
-    let db = db::create_test_pool().await;
+    let db = test_db().await;
     let mut conn = db.get().await.unwrap();
 
     let basic = insert_basic(&mut conn, false).await;
@@ -414,7 +424,7 @@ async fn find_all_grants_multiple_targets() {
 
 #[tokio::test]
 async fn find_all_grants_multiple_grants() {
-    let db = db::create_test_pool().await;
+    let db = test_db().await;
     let mut conn = db.get().await.unwrap();
 
     let basic1 = insert_basic(&mut conn, false).await;
