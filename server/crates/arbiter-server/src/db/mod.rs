@@ -10,7 +10,6 @@ use tracing::info;
 
 pub mod models;
 pub mod schema;
-#[cfg(test)]
 pub mod test_fixtures;
 
 pub type DatabaseConnection = SyncConnectionWrapper<SqliteConnection>;
