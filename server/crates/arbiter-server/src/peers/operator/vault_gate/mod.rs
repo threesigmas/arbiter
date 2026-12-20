@@ -245,7 +245,7 @@ impl Message<events::Bootstrapped> for VaultGate {
     async fn handle(
         &mut self,
         _: events::Bootstrapped,
-        ctx: &mut kameo::prelude::Context<Self, Self::Reply>,
+        _ctx: &mut kameo::prelude::Context<Self, Self::Reply>,
     ) -> Self::Reply {
         let result = async {
             let mut conn = self
@@ -271,7 +271,8 @@ impl Message<events::Bootstrapped> for VaultGate {
         if let Some(tx) = self.promotion_tx.take() {
             let _ = tx.send(result);
         }
-        ctx.stop();
+        // Do not stop here: requests already accepted by the gate loop must
+        // still be answered. `run_vault_gate` kills the gate after promotion.
     }
 }
 
@@ -281,11 +282,11 @@ impl Message<events::Unsealed> for VaultGate {
     async fn handle(
         &mut self,
         _: events::Unsealed,
-        ctx: &mut kameo::prelude::Context<Self, Self::Reply>,
+        _ctx: &mut kameo::prelude::Context<Self, Self::Reply>,
     ) -> Self::Reply {
         if let Some(tx) = self.promotion_tx.take() {
             let _ = tx.send(Ok(()));
         }
-        ctx.stop();
+        // See the `Bootstrapped` handler: `run_vault_gate` kills the gate.
     }
 }
