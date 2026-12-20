@@ -73,7 +73,7 @@ cargo mutants
 
 ### CI
 
-Woodpecker pipelines in `.woodpecker/` run on `server/**` changes: `server-lint` (clippy), `server-test` (nextest, `--all-features`), `server-audit`, `server-vet`, plus `useragent-analyze` for the Flutter app.
+GitHub Actions workflows in `.github/workflows/`: `server.yml` runs on `server/**`, `protobufs/**` and `mise.toml` changes with jobs `lint` (clippy), `test` (nextest, `--all-features`), `audit` and `vet`; `useragent.yml` runs `flutter analyze` (after re-running protobuf codegen) on `useragent/**`, `protobufs/**` and `mise.toml` changes. Tools are installed from `mise.toml` via `jdx/mise-action`.
 
 ### Architecture
 
