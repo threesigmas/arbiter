@@ -1,0 +1,76 @@
+name: server
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/server.yml'
+      - 'mise.toml'
+      - 'protobufs/**'
+      - 'server/**'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/server.yml'
+      - 'mise.toml'
+      - 'protobufs/**'
+      - 'server/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+
+defaults:
+  run:
+    working-directory: server
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: jdx/mise-action@v3
+        with:
+          install_args: rust protoc
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: server
+          shared-key: lint
+      - run: cargo clippy --all -- -D warnings
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: jdx/mise-action@v3
+        with:
+          install_args: rust protoc cargo:cargo-nextest
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: server
+          shared-key: test
+      - run: cargo nextest run --no-fail-fast --all-features
+
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: jdx/mise-action@v3
+        with:
+          install_args: rust cargo:cargo-audit
+      - run: cargo audit
+
+  vet:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: jdx/mise-action@v3
+        with:
+          install_args: rust cargo:cargo-vet
+      - run: cargo vet
