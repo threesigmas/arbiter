@@ -21,7 +21,7 @@ export function VaultStatusPage() {
   });
 
   return (
-    <VaultFrame title="Vault status" intro="The vault can't be unsealed from this screen right now.">
+    <VaultFrame title="Vault problem" intro="The vault can't be unlocked right now.">
       <Notice tone="negative" title="The server reported a vault error">
         Check the server log, then check again.
       </Notice>

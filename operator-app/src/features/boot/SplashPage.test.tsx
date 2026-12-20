@@ -56,13 +56,13 @@ describe('bootView', () => {
     );
   });
 
-  it('Authenticating → "Authenticating" (or registering with a token)', () => {
+  it('Authenticating → "Signing in" (or registering this device with a setup token)', () => {
     expect(
       bootView({ state: { ...base, connection: { type: 'Authenticating', server: endpoint, with_bootstrap_token: false } } }).status,
-    ).toBe('Authenticating');
+    ).toBe('Signing in');
     expect(
       bootView({ state: { ...base, connection: { type: 'Authenticating', server: endpoint, with_bootstrap_token: true } } }).status,
-    ).toBe('Registering with bootstrap token');
+    ).toBe('Registering this device');
   });
 
   it('Connected → "Checking vault", ready, target from the vault state', () => {
@@ -124,7 +124,7 @@ describe('SplashPage', () => {
     act(() => {
       emitEvent('connectionStateChanged', { type: 'Authenticating', server: endpoint, with_bootstrap_token: false });
     });
-    expect(await screen.findByText('Authenticating')).toBeInTheDocument();
+    expect(await screen.findByText('Signing in')).toBeInTheDocument();
 
     act(() => {
       emitEvent('connectionStateChanged', connected({ type: 'Sealed' }));
@@ -156,7 +156,7 @@ describe('SplashPage', () => {
     commandMocks.connectionState.mockResolvedValue(ok(connectionError({ type: 'Auth', error: { type: 'TokenInvalid' } })));
     renderScreen(SplashPage);
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('Bootstrap token rejected');
+    expect(alert).toHaveTextContent('Setup token rejected');
     expect(alert).not.toHaveTextContent('Retrying');
     expect(screen.getByRole('link', { name: 'Connection details' })).toBeInTheDocument();
   });

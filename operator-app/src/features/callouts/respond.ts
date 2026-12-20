@@ -13,7 +13,7 @@ export interface CalloutAnswer {
 /** Display name of a callout's requester. */
 export function calloutName(callout: Callout_Serialize): string {
   // One kind today (`SdkClientConnection`); new kinds will need a case here.
-  return callout.info.name.trim() === '' ? 'Unnamed client' : callout.info.name;
+  return callout.info.name.trim() === '' ? 'Unnamed app' : callout.info.name;
 }
 
 /**

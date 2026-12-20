@@ -104,8 +104,8 @@ describe('describeAuthError', () => {
     expect(new Set(copies.map((c) => c.message)).size).toBe(AUTH.length);
   });
 
-  it('mentions the bootstrap token for an unknown key', () => {
-    expect(describeAuthError({ type: 'InvalidKey' }).message).toMatch(/bootstrap token/);
+  it('mentions the setup token for an unknown key', () => {
+    expect(describeAuthError({ type: 'InvalidKey' }).message).toMatch(/setup token/);
   });
 });
 

@@ -66,7 +66,7 @@ export function keyStoreLabel(kind: KeyStoreKind): string {
     case 'IosKeychain':
       return 'iOS Keychain';
     case 'DevFile':
-      return 'Dev key store (file)';
+      return 'Development key file';
   }
 }
 
@@ -92,9 +92,9 @@ export function vaultStateLabel(vault: VaultState): string {
     case 'Unbootstrapped':
       return 'Not set up';
     case 'Sealed':
-      return 'Sealed';
+      return 'Locked';
     case 'Unsealed':
-      return 'Unsealed';
+      return 'Unlocked';
     case 'Error':
       return 'Vault error';
     default:
@@ -108,7 +108,7 @@ export function describeAuthError(error: AuthError): ErrorCopy {
     case 'InvalidKey':
       return {
         title: "This server doesn't know this operator key",
-        message: 'Use an Arbiter URL with a bootstrap token, or ask an existing operator to add this key.',
+        message: 'Use an Arbiter URL that includes a setup token, or ask an existing operator to add this key.',
       };
     case 'InvalidSignature':
       return {
@@ -117,12 +117,12 @@ export function describeAuthError(error: AuthError): ErrorCopy {
       };
     case 'BootstrapRequired':
       return {
-        title: 'Bootstrap token needed',
+        title: 'Setup token needed',
         message: 'Paste the Arbiter URL the server printed on its first run.',
       };
     case 'TokenInvalid':
       return {
-        title: 'Bootstrap token rejected',
+        title: 'Setup token rejected',
         message: 'It may already have been used. Ask for a fresh Arbiter URL.',
       };
     case 'Internal':
@@ -134,7 +134,7 @@ export function describeAuthError(error: AuthError): ErrorCopy {
       return {
         title: 'Unknown sign-in result',
         message: 'The server answered with a result this version of Arbiter does not know.',
-        detail: `AuthResult ${String(error.raw)}`,
+        detail: `Sign-in result ${String(error.raw)}`,
       };
     default:
       return unknownErrorCopy(error satisfies never);
@@ -191,7 +191,7 @@ function stageLabel(stage: ConnectionStage): string {
     case 'VaultGate':
       return 'while the vault was locked';
     case 'Session':
-      return 'during the session';
+      return 'while connected';
     default:
       return 'unexpectedly'; // unreachable for the generated types
   }
@@ -224,7 +224,7 @@ export function describeConnectionError(error: ConnectionError, server?: ServerE
           ? {
               title: 'The server closed the connection during sign-in',
               message:
-                'This usually means the server does not know this operator key. Use an Arbiter URL with a bootstrap token.',
+                'This usually means the server does not know this operator key. Use an Arbiter URL that includes a setup token.',
             }
           : {
               title: 'Connection lost',
@@ -262,11 +262,11 @@ export function describeUrlError(reason: UrlError): string {
     case 'MissingPort':
       return 'The URL has no port.';
     case 'MissingCert':
-      return 'The URL has no cert parameter.';
+      return 'The URL has no server certificate.';
     case 'InvalidCertBase64':
-      return 'The certificate in the URL is damaged (not base64url).';
+      return 'The certificate in the URL is damaged.';
     case 'InvalidCertificate':
-      return 'The certificate in the URL is not a usable CA certificate.';
+      return 'The certificate in the URL is not a usable server certificate.';
     default:
       return 'The URL could not be read.'; // unreachable for the generated types
   }
@@ -281,7 +281,7 @@ const SERVER_UNKNOWN: ErrorCopy = { title: 'The server reported an unknown error
 function describeEvmError(code: EvmErrorCode): ErrorCopy {
   switch (code) {
     case 'VaultSealed':
-      return { title: 'The vault was sealed', message: 'Unseal it and try again.' };
+      return { title: 'The vault was locked', message: 'Unlock it and try again.' };
     case 'Internal':
       return SERVER_FAILED;
     case 'Unspecified':
@@ -296,9 +296,9 @@ function describeSdkClientError(code: SdkClientErrorCode): ErrorCopy {
     case 'AlreadyExists':
       return { title: 'Already exists', message: 'The server already has this entry.' };
     case 'NotFound':
-      return { title: 'Not found', message: 'The server has no such SDK client. Refresh and try again.' };
+      return { title: 'Not found', message: 'The server has no such app. Refresh and try again.' };
     case 'HasRelatedData':
-      return { title: 'Still in use', message: 'This SDK client still has grants or a transaction history.' };
+      return { title: 'Still in use', message: 'This app still has spending rules or a transaction history.' };
     case 'Internal':
       return SERVER_FAILED;
     case 'Unspecified':
@@ -331,19 +331,18 @@ export function describeAppError(error: AppError): ErrorCopy {
       return { title: 'Not connected', message: 'Connect to the server and try again.' };
     case 'VaultGated':
       return {
-        title: 'The vault is not unsealed',
-        message: `The vault is ${vaultStateLabel(error.vault).toLowerCase()}. Unseal it, then try again.`,
+        title: 'The vault isn’t unlocked',
+        message: `The vault is ${vaultStateLabel(error.vault).toLowerCase()}. Unlock it, then try again.`,
       };
     case 'VaultAlreadyUnsealed':
-      return { title: 'The vault is already unsealed', message: 'Nothing to do.' };
+      return { title: 'The vault is already unlocked', message: 'Nothing to do.' };
     case 'NotSupportedByServer':
       return {
         title: 'Not supported by this server yet',
-        message: 'The server does not implement this request. Nothing was sent.',
-        detail: error.request,
+        message: 'The server can’t do this yet. Nothing was changed.',
       };
     case 'Validation':
-      return { title: 'Check this value', message: error.message, detail: error.field };
+      return { title: 'Check this value', message: error.message };
     case 'InvalidArbiterUrl':
       return { title: 'Invalid Arbiter URL', message: describeUrlError(error.reason) };
     case 'Identity':

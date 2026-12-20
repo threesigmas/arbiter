@@ -6,9 +6,14 @@
  * - `sg-forward`: deeper (a list → one item, a page → its form) or the next
  *   step of setup (onboarding → connect → vault → app);
  * - `sg-back`: the reverse (a lost session drops back to connect, Cancel);
- * - `sg-lateral`: beside (sidebar / bottom-nav tabs, the same screen in a
- *   new state, and anything to or from the splash, whose wordmark must not
- *   travel once it has arrived).
+ * - `sg-lateral`: beside (the same screen in a new state, and anything to
+ *   or from the splash, whose wordmark must not travel once it has arrived);
+ * - `app-tab-forward` / `app-tab-back`: another primary tab, later or earlier
+ *   in the navigation. The kit's lateral recipe only cross-fades, so the app
+ *   adds these (src/styles/app.css): the content slides along the nav's axis
+ *   (vertical beside the desktop sidebar, horizontal above the phone's
+ *   bottom bar) in the direction of travel, on the kit's screen-change
+ *   tokens.
  *
  * TanStack Router (1.171) calls `startViewTransition({ update, types })`
  * itself when `defaultViewTransition` has a `types` function, but only where
@@ -18,11 +23,12 @@
  * transition. Engines without view transitions swap the screen at once.
  *
  * Only `.sg-route` (the content region of AppShell and PageFrame) travels;
- * the chrome around it cross-fades in place.
+ * the chrome around it stays in place (AppShell names its chrome so it is
+ * captured on its own and only cross-fades where it changed, like the title).
  */
 import type { AnyRouter, ParsedLocation } from '@tanstack/react-router';
 
-export type NavDirection = 'forward' | 'back' | 'lateral';
+export type NavDirection = 'forward' | 'back' | 'lateral' | 'tab-forward' | 'tab-back';
 
 /** Setup steps in order; a later step is "forward". Longest prefix first. */
 const FLOW: readonly (readonly [prefix: string, rank: number])[] = [
@@ -68,8 +74,8 @@ export function navDirection(from: string, to: string, sections: readonly string
   const sectionA = sections.find((s) => within(a, s));
   const sectionB = sections.find((s) => within(b, s));
   if (sectionA !== undefined && sectionB !== undefined) {
-    // Another tab: beside, wherever inside it you were.
-    if (sectionA !== sectionB) return 'lateral';
+    // Another tab, wherever inside it you were: along the nav, in its order.
+    if (sectionA !== sectionB) return sections.indexOf(sectionB) > sections.indexOf(sectionA) ? 'tab-forward' : 'tab-back';
     // The same tab: deeper or back up (a list ↔ one item, a page ↔ its form).
     const da = depth(a);
     const db = depth(b);
@@ -92,9 +98,23 @@ export function navDirection(from: string, to: string, sections: readonly string
   return db > da ? 'forward' : 'back';
 }
 
-/** The view-transition type for a direction, as `css/motion.css` expects it. */
-export function navType(direction: NavDirection): `sg-${NavDirection}` {
-  return `sg-${direction}`;
+export type NavType = 'sg-forward' | 'sg-back' | 'sg-lateral' | 'app-tab-forward' | 'app-tab-back';
+
+/**
+ * The view-transition type for a direction: the kit's `sg-*` types
+ * (`css/motion.css`), or the app's `app-tab-*` (src/styles/app.css).
+ */
+export function navType(direction: NavDirection): NavType {
+  switch (direction) {
+    case 'tab-forward':
+      return 'app-tab-forward';
+    case 'tab-back':
+      return 'app-tab-back';
+    case 'forward':
+    case 'back':
+    case 'lateral':
+      return `sg-${direction}`;
+  }
 }
 
 /** What the router tells about a navigation (a subset of router-core's location change info). */
@@ -144,8 +164,10 @@ export function viewTransitionSupport(doc: Document = document): { transitions: 
 
 /**
  * For engines with view transitions but without types: mirror the direction
- * into `data-sg-nav` on <html> as each navigation starts loading (before the
- * router calls startViewTransition). The attribute only styles
+ * into `data-sg-nav` on <html> (`forward`, `back`, `lateral` for the kit,
+ * `tab-forward`, `tab-back` for the app's tab recipe) as each navigation
+ * starts loading (before the router calls startViewTransition). The
+ * attribute only styles
  * `::view-transition-*` pseudo-elements, which exist only while a transition
  * runs, and the app starts no other view transitions, so it simply stays
  * until the next navigation replaces it. Returns the unsubscribe function.

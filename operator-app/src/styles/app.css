@@ -268,6 +268,222 @@
 }
 
 /*
+  Tab changes (src/app/routeTransition.ts): the kit's lateral recipe only
+  cross-fades, so switching primary tabs gets its own types, app-tab-forward
+  and app-tab-back (data-sg-nav="tab-forward" / "tab-back" where the engine
+  has no view-transition types). The content travels along the nav's axis in
+  the direction of travel: vertically beside the desktop sidebar (down the
+  nav: the new screen rises from below), horizontally above the phone's
+  bottom bar. Built from the kit's screen-change tokens: enter
+  --motion-route-enter from --motion-route-shift-in, exit --motion-route-exit
+  to --motion-route-shift-out, both through --motion-route-blur. Under
+  reduced motion those tokens become a 120ms cross-fade with no shift or
+  blur. The breakpoint is the shell's sidebar breakpoint (@3xl/shell, 48rem):
+  the shell fills the window, so the viewport width says which layout is up.
+*/
+:root {
+  --app-tab-x: 0;
+  --app-tab-y: 1;
+}
+@media (max-width: 47.99rem) {
+  :root {
+    --app-tab-x: 1;
+    --app-tab-y: 0;
+  }
+}
+:root[data-sg-nav='tab-back'] {
+  --app-tab-dir: -1;
+}
+:root:active-view-transition-type(app-tab-back) {
+  --app-tab-dir: -1;
+}
+
+:root:is([data-sg-nav='tab-forward'], [data-sg-nav='tab-back'])::view-transition-old(sg-route) {
+  animation: app-tab-out var(--motion-route-exit) both;
+}
+:root:is([data-sg-nav='tab-forward'], [data-sg-nav='tab-back'])::view-transition-new(sg-route) {
+  animation: app-tab-in var(--motion-route-enter) both;
+}
+/* Kept apart: an engine that does not know the pseudo-class drops the whole rule. */
+:root:active-view-transition-type(app-tab-forward, app-tab-back)::view-transition-old(sg-route) {
+  animation: app-tab-out var(--motion-route-exit) both;
+}
+:root:active-view-transition-type(app-tab-forward, app-tab-back)::view-transition-new(sg-route) {
+  animation: app-tab-in var(--motion-route-enter) both;
+}
+:root:active-view-transition-type(app-tab-forward, app-tab-back)::view-transition-old(root) {
+  animation: sg-fade-out var(--motion-route-lateral-exit) both;
+}
+:root:active-view-transition-type(app-tab-forward, app-tab-back)::view-transition-new(root) {
+  animation: sg-fade-in var(--motion-route-lateral-enter) both;
+}
+
+@keyframes app-tab-in {
+  from {
+    opacity: 0;
+    transform: translate(
+      calc(var(--app-tab-x) * var(--app-tab-dir, 1) * var(--motion-route-shift-in)),
+      calc(var(--app-tab-y) * var(--app-tab-dir, 1) * var(--motion-route-shift-in))
+    );
+    filter: blur(var(--motion-route-blur));
+  }
+}
+@keyframes app-tab-out {
+  to {
+    opacity: 0;
+    transform: translate(
+      calc(var(--app-tab-x) * var(--app-tab-dir, 1) * -1 * var(--motion-route-shift-out)),
+      calc(var(--app-tab-y) * var(--app-tab-dir, 1) * -1 * var(--motion-route-shift-out))
+    );
+    filter: blur(var(--motion-route-blur));
+  }
+}
+
+/*
+  The shell's chrome (AppShell: sidebar, phone top bar, title bar, status
+  bar, bottom nav) is captured on its own, so it never takes part in the
+  root cross-fade: it stays still on every screen change. The navigation
+  chrome swaps to the new view at once: the new view is live, so the nav
+  highlight's glide plays in it, and a fading old snapshot would leave a
+  ghost highlight behind. The title bar's text and action cross-fade, with
+  the old one gone quickly so two actions of different widths never sit on
+  top of each other for long. A chrome piece only on one side (entering or
+  leaving the shell) just fades.
+*/
+.app-vt-sidebar {
+  view-transition-name: app-sidebar;
+}
+.app-vt-topbar {
+  view-transition-name: app-topbar;
+}
+.app-vt-titlebar {
+  view-transition-name: app-titlebar;
+}
+.app-vt-statusbar {
+  view-transition-name: app-statusbar;
+}
+.app-vt-bottomnav {
+  view-transition-name: app-bottomnav;
+}
+::view-transition-group(app-sidebar),
+::view-transition-group(app-topbar),
+::view-transition-group(app-titlebar),
+::view-transition-group(app-statusbar),
+::view-transition-group(app-bottomnav) {
+  animation-duration: var(--motion-duration-moderate);
+  animation-timing-function: var(--motion-easing-fluid);
+}
+::view-transition-old(app-sidebar),
+::view-transition-old(app-topbar),
+::view-transition-old(app-statusbar),
+::view-transition-old(app-bottomnav) {
+  animation: none;
+  opacity: 0;
+}
+::view-transition-new(app-sidebar),
+::view-transition-new(app-topbar),
+::view-transition-new(app-statusbar),
+::view-transition-new(app-bottomnav) {
+  animation: none;
+}
+::view-transition-old(app-titlebar) {
+  animation: sg-fade-out var(--motion-route-lateral-exit) both;
+}
+::view-transition-new(app-titlebar) {
+  animation: sg-fade-in var(--motion-route-lateral-enter) both;
+}
+::view-transition-old(app-sidebar):only-child,
+::view-transition-old(app-topbar):only-child,
+::view-transition-old(app-statusbar):only-child,
+::view-transition-old(app-bottomnav):only-child {
+  animation: sg-fade-out var(--motion-route-lateral-enter) both;
+}
+::view-transition-new(app-sidebar):only-child,
+::view-transition-new(app-topbar):only-child,
+::view-transition-new(app-statusbar):only-child,
+::view-transition-new(app-bottomnav):only-child {
+  animation: sg-fade-in var(--motion-route-lateral-enter) both;
+}
+
+/*
+  The active-nav highlight glides between items (AppShell sets its
+  transform). Under reduced motion it moves at once.
+*/
+.app-nav-highlight {
+  transition: transform var(--motion-duration-slow) var(--motion-easing-fluid);
+}
+
+/*
+  Footer status dot (StatusBar): a soft ring that pulses out of the dot,
+  slowly while connected and faster while connecting or reconnecting. The
+  dot's colour is `currentColor` (a token utility on the dot); it is never
+  the only signal, the label next to it says the same. Static when offline
+  and under reduced motion.
+*/
+.app-status-dot {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-full);
+  background: currentColor;
+}
+.app-status-dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: currentColor;
+  opacity: 0;
+}
+.app-status-dot[data-pulse='slow']::after {
+  animation: app-status-pulse 2000ms var(--motion-easing-out) infinite;
+}
+.app-status-dot[data-pulse='fast']::after {
+  animation: app-status-pulse 900ms var(--motion-easing-out) infinite;
+}
+@keyframes app-status-pulse {
+  from {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(3.2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-nav-highlight {
+    transition: none;
+  }
+  .app-status-dot::after {
+    animation: none !important;
+  }
+  ::view-transition-group(app-sidebar),
+  ::view-transition-group(app-topbar),
+  ::view-transition-group(app-titlebar),
+  ::view-transition-group(app-statusbar),
+  ::view-transition-group(app-bottomnav) {
+    animation-duration: 0s;
+  }
+}
+:root[data-sg-motion='reduced'] .app-nav-highlight {
+  transition: none;
+}
+:root[data-sg-motion='reduced'] .app-status-dot::after {
+  animation: none !important;
+}
+:root[data-sg-motion='reduced']::view-transition-group(app-sidebar),
+:root[data-sg-motion='reduced']::view-transition-group(app-topbar),
+:root[data-sg-motion='reduced']::view-transition-group(app-titlebar),
+:root[data-sg-motion='reduced']::view-transition-group(app-statusbar),
+:root[data-sg-motion='reduced']::view-transition-group(app-bottomnav) {
+  animation-duration: 0s;
+}
+
+/*
   Never stack a third glass layer: while a modal
   dialog (overlay glass, over a page that has pane glass) is open, toasts
   drop to their solid fallback.

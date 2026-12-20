@@ -1,11 +1,12 @@
 import { Link } from '@tanstack/react-router';
-import { Plug } from 'lucide-react';
+import { LayoutGrid } from 'lucide-react';
 
 import type { SdkClient_Serialize } from '@/bindings';
 import { Fingerprint, Timestamp } from '@/components/data';
+import { ScreenBar } from '@/components/shell/ScreenBar';
 import { type Column, DataList, EmptyState } from '@/components/ui';
 import { describeError } from '@/features/session/errors';
-import { linkClasses, PageHeader } from '@/features/wallets/ui';
+import { linkClasses } from '@/features/wallets/ui';
 
 import { useSdkClients } from './queries';
 
@@ -36,21 +37,19 @@ const COLUMNS: readonly Column<SdkClient_Serialize>[] = [
       ),
   },
   { id: 'key', header: 'Key', cell: (c) => <Fingerprint value={c.public_key.fingerprint} /> },
-  { id: 'registered', header: 'Registered', cell: (c) => <Timestamp value={c.registered_at} format="date" /> },
-  { id: 'id', header: 'Client', numeric: true, width: '96px', cell: (c) => `#${c.id}` },
+  { id: 'registered', header: 'Added', cell: (c) => <Timestamp value={c.registered_at} format="date" /> },
+  { id: 'id', header: 'App', numeric: true, width: '96px', cell: (c) => `#${c.id}` },
 ];
 
+/** `/clients`: the apps that may ask for signatures. They ask to connect; there is no action here. */
 export function ClientsPage() {
   const clients = useSdkClients({ poll: true });
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        title="SDK clients"
-        description="Applications that may ask Arbiter for signatures. They register themselves; you approve each one when it first connects."
-      />
+      <ScreenBar title="Apps" />
       <DataList
-        caption="SDK clients"
+        caption="Apps"
         columns={COLUMNS}
         rows={clients.data}
         getRowId={(c) => String(c.id)}
@@ -58,7 +57,7 @@ export function ClientsPage() {
         error={
           clients.isError
             ? {
-                title: 'Couldn’t load SDK clients',
+                title: 'Couldn’t load apps',
                 message: describeError(clients.error).message,
                 onRetry: () => void clients.refetch(),
                 retrying: clients.isFetching,
@@ -67,9 +66,9 @@ export function ClientsPage() {
         }
         empty={
           <EmptyState
-            icon={<Plug aria-hidden />}
-            title="No SDK clients yet"
-            description="When a client connects, you’ll be asked to approve it. Requests only arrive while this app is open and connected."
+            icon={<LayoutGrid aria-hidden />}
+            title="No apps yet"
+            description="When an app asks to connect, you’ll be asked to approve it. Requests only arrive while Arbiter is open and connected."
           />
         }
       />

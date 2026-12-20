@@ -4,7 +4,7 @@ import { KeyRound } from 'lucide-react';
 
 import { PageFrame } from '@/app/PageFrame';
 import { commands } from '@/bindings';
-import { Logo } from '@/components/brand/Logo';
+import { ArbiterLockup } from '@/components/brand/ArbiterMark';
 import { Button } from '@/components/ui/Button';
 import { Notice } from '@/components/ui/Notice';
 import { Presence } from '@/components/ui/Presence';
@@ -44,11 +44,11 @@ export function WelcomePage() {
 
   return (
     <PageFrame topBar={false} center>
-      <Logo variant="lockup" width={176} />
+      <ArbiterLockup height={36} className="self-start" />
       <div className="flex flex-col gap-3">
         <h1 className="m-0 text-2xl font-semibold">Set up this device as an Arbiter operator.</h1>
         <p className="m-0 text-base text-text-secondary">
-          Arbiter signs only what your policies allow. This device gets its own key; it never leaves the device.
+          Arbiter signs only what your spending rules allow. This device gets its own key; it never leaves the device.
         </p>
       </div>
       <Presence show={error !== undefined}>

@@ -138,7 +138,7 @@ export function makeGrantSchema(decimalsFor: TokenDecimals) {
       if (message !== null) ctx.addIssue({ code: 'custom', path, message });
     };
 
-    issue(['walletAccessId'], v.walletAccessId === '' ? 'Choose the wallet this grant is for.' : null);
+    issue(['walletAccessId'], v.walletAccessId === '' ? 'Choose the wallet this rule is for.' : null);
 
     const chain = v.chainId.trim();
     issue(

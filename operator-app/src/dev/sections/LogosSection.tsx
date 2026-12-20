@@ -2,6 +2,7 @@ import { RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 
 import { EchoMark, LogoReveal } from '@/brand/motion/react.js';
+import { ArbiterLockup, ArbiterMark } from '@/components/brand/ArbiterMark';
 import { Logo } from '@/components/brand/Logo';
 import { Button } from '@/components/ui/Button';
 
@@ -19,8 +20,42 @@ export function LogosSection() {
     <Section
       id="s-logo"
       title="Logo"
-      intro="Artwork comes straight from the brand assets (src/brand/logo); it is never redrawn. The <Logo> component enforces minimum sizes and clear space (half the mark's height on every side, shown dashed)."
+      intro="Two logos. Arbiter's own mark (the echo A) heads the app shell and is the app icon; it is drawn in the 3sigmas mark's stroke language and coloured from tokens. The 3sigmas artwork comes straight from the brand assets (src/brand/logo) and is never redrawn: the boot splash and the design references; Settings credits “Made by 3sigmas” in words. The <Logo> component enforces the 3sigmas minimum sizes and clear space (half the mark's height on every side, shown dashed)."
     >
+      <Group
+        title="Arbiter"
+        note="<ArbiterMark> and <ArbiterLockup> (src/components/brand/ArbiterMark.tsx). Outer chevron at full strength, inner one at half opacity; 16-unit stroke, mitred joins, square ends on a 120 x 144 artboard. Stroke is currentColor (text-accent by default), so no colour literal lives in the app. The lockup's word is lowercase Space Grotesk 600 at -0.02em. Static: neither ever animates."
+      >
+        <Grid min={220}>
+          <Spec label="Mark · 96 / 48 / 24px">
+            <Stage className="flex w-full items-end justify-center gap-5">
+              <ArbiterMark height={96} title="Arbiter" />
+              <ArbiterMark height={48} />
+              <ArbiterMark height={24} />
+            </Stage>
+          </Spec>
+          <Spec label="Lockup · sidebar (22px) and welcome (36px)">
+            <Stage className="flex w-full flex-col items-center justify-center gap-4">
+              <ArbiterLockup height={36} />
+              <ArbiterLockup height={22} />
+            </Stage>
+          </Spec>
+          <Spec label="All white (text-text)">
+            <Stage className="flex w-full items-center justify-center">
+              <ArbiterLockup height={28} className="[&_svg]:text-text" />
+            </Stage>
+          </Spec>
+          <Spec label="App icon (src-tauri/icons/source/arbiter-icon.svg)">
+            <Stage className="flex w-full items-center justify-center">
+              <span className="inline-grid size-[96px] place-items-center rounded-[22.5%] border border-border bg-bg">
+                <ArbiterMark height={46} />
+              </span>
+            </Stage>
+          </Spec>
+        </Grid>
+      </Group>
+
+      <Group title="3sigmas" note="The maker's logos, from the brand assets.">
       <Grid min={360}>
         <Spec label="Primary lockup · ≥ 160px wide · documents, about screens">
           <Stage className="flex w-full justify-center">
@@ -60,6 +95,7 @@ export function LogosSection() {
           </Stage>
         </Spec>
       </Grid>
+      </Group>
 
       <Group title="Motion" note="Only the echo mark moves. The wordmark never moves once it has arrived; sidebar and header logos are always static. Under reduced motion there is no build-up, pulse or glide.">
         <Grid min={360}>

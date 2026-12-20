@@ -1,6 +1,7 @@
 import { Bell, Check, X } from 'lucide-react';
 
 import { Button } from '@/components/ui/Button';
+import { ScreenBar } from '@/components/shell/ScreenBar';
 import { Card } from '@/components/ui/Card';
 import { EchoLoader } from '@/components/ui/EchoLoader';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -16,7 +17,7 @@ import { CalloutDetails } from './CalloutDetails';
 import { useCalloutRespond } from './respond';
 
 /**
- * Pending SDK-client connection requests. Several can be listed, so no
+ * Pending requests from apps asking to connect. Several can be listed, so no
  * button here is the accent: Approve is a plain secondary action (the modal,
  * which shows one request, has the green Approve).
  *
@@ -35,10 +36,7 @@ export function CalloutsPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-1">
-        <h1 className="m-0 text-2xl font-semibold">Callouts</h1>
-        <p className="m-0 text-sm text-text-secondary">SDK clients asking to connect. Requests arrive only while this app is open and connected.</p>
-      </div>
+      <ScreenBar title="Requests" />
 
       {mode === 'loading' || callouts.isPending ? (
         <div className="sg-loader-in flex justify-center py-7">
@@ -58,7 +56,7 @@ export function CalloutsPage() {
           <EmptyState
             icon={<Bell aria-hidden />}
             title="No pending requests."
-            description="When an SDK client connects for the first time, it appears here for approval."
+            description="When an app asks to connect for the first time, it appears here for you to approve. Requests only arrive while Arbiter is open and connected."
           />
         </Card>
       ) : (

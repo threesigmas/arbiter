@@ -14,11 +14,11 @@ describe('ClientsPage', () => {
     mockReadySession(commands);
   });
 
-  it('lists clients with version, key fingerprint, registration date and a details link', async () => {
+  it('lists apps with version, key fingerprint, date added and a details link', async () => {
     vi.mocked(commands.sdkClientsList).mockImplementation(() => ok(CLIENTS));
     await renderPage('/clients', <ClientsPage />);
 
-    const table = await screen.findByRole('table', { name: 'SDK clients' });
+    const table = await screen.findByRole('table', { name: 'Apps' });
     const link = await within(table).findByRole('link', { name: 'Payments bot' });
     expect(link).toHaveAttribute('href', '/clients/7');
     const row = link.closest('tr');
@@ -32,15 +32,16 @@ describe('ClientsPage', () => {
     expect(within(table).getByText('Not reported')).toBeInTheDocument();
   });
 
-  it('has no primary action and explains how clients appear', async () => {
+  it('has no primary action and explains how apps appear', async () => {
     vi.mocked(commands.sdkClientsList).mockImplementation(() => ok([]));
     await renderPage('/clients', <ClientsPage />);
-    expect(await screen.findByText('No SDK clients yet')).toBeInTheDocument();
-    expect(screen.getByText(/When a client connects, you’ll be asked to approve it/)).toBeInTheDocument();
+    expect(await screen.findByText('No apps yet')).toBeInTheDocument();
+    expect(screen.getByText(/When an app asks to connect, you’ll be asked to approve it/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Apps' })).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
-  it('polls for new clients every 15 s', async () => {
+  it('polls for new apps every 15 s', async () => {
     vi.mocked(commands.sdkClientsList).mockImplementation(() => ok(CLIENTS));
     const { queryClient } = await renderPage('/clients', <ClientsPage />);
     await screen.findAllByRole('link', { name: 'Payments bot' });

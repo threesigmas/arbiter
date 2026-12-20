@@ -15,6 +15,7 @@ import {
 
 import type { KnownToken, SdkClientId, WalletAccessId } from '@/bindings';
 import { Address, ChainId } from '@/components/data';
+import { BackArrow, backLinkClasses, ScreenBar } from '@/components/shell/ScreenBar';
 import {
   Badge,
   Button,
@@ -35,7 +36,7 @@ import { useSdkClients, useWalletAccess } from '@/features/clients/queries';
 import { describeError } from '@/features/session/errors';
 import { useSessionReady } from '@/features/session/queries';
 import { useEvmWallets } from '@/features/wallets/queries';
-import { linkClasses, PageHeader } from '@/features/wallets/ui';
+import { linkClasses } from '@/features/wallets/ui';
 import { appErrorOf } from '@/lib/ipc';
 import { cn } from '@/lib/cn';
 import { useListMotion } from '@/lib/listMotion';
@@ -137,12 +138,12 @@ function WindowField({
 function KindSwitch({ value, onChange }: { value: GrantKind; onChange: (kind: GrantKind) => void }) {
   const name = useId();
   const options: { kind: GrantKind; label: string; description: string }[] = [
-    { kind: 'ether', label: 'Ether transfer', description: 'Plain ETH to listed recipients' },
-    { kind: 'token', label: 'Token transfer', description: 'ERC-20 transfer of one token' },
+    { kind: 'ether', label: 'ETH', description: 'ETH to the recipients you list' },
+    { kind: 'token', label: 'A token', description: 'One ERC-20 token' },
   ];
   return (
     <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-      <legend className="mb-2 p-0 text-sm font-medium text-text-secondary">Grant type</legend>
+      <legend className="mb-2 p-0 text-sm font-medium text-text-secondary">What it may send</legend>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {options.map((o) => (
           <label
@@ -289,7 +290,7 @@ function Summary({
                     </span>
                   ))}
           </SummaryRow>
-          <SummaryRow label="Volume limit">
+          <SummaryRow label="Amount limit">
             <LimitSummary
               amount={v.etherLimit}
               decimals={ETH_DECIMALS}
@@ -313,7 +314,7 @@ function Summary({
           <SummaryRow label="Recipient">
             {v.tokenTarget.trim() === '' ? 'Any recipient' : <span className="data">{truncateAddress(v.tokenTarget.trim())}</span>}
           </SummaryRow>
-          <SummaryRow label="Volume limits">
+          <SummaryRow label="Amount limits">
             {v.volumeLimits.length === 0
               ? 'None'
               : v.volumeLimits.map((l, i) => (
@@ -396,7 +397,7 @@ export function NewGrantPage({ prefill = {} }: NewGrantPageProps) {
   const clientOptions: SelectOption[] = (clients.data ?? []).map((c) => ({
     value: String(c.id),
     label: c.info.name,
-    description: clientsWithAccess.has(String(c.id)) ? `#${c.id}` : `#${c.id} · no wallet access`,
+    description: clientsWithAccess.has(String(c.id)) ? `#${c.id}` : `#${c.id} · can’t use any wallet yet`,
   }));
   const clientAccesses = (accesses.data ?? []).filter((a) => String(a.sdk_client_id) === clientId);
   const accessOptions: SelectOption[] = clientAccesses.map((a) => {
@@ -430,7 +431,7 @@ export function NewGrantPage({ prefill = {} }: NewGrantPageProps) {
     const grant = toNewEvmGrant(values, decimalsFor);
     create.mutate(grant, {
       onSuccess: (id) => {
-        toast({ title: `Grant #${id} created`, tone: 'positive' });
+        toast({ title: `Spending rule #${id} created`, tone: 'positive' });
         void navigate({ to: '/grants' });
       },
       onError: (error) => {
@@ -455,18 +456,18 @@ export function NewGrantPage({ prefill = {} }: NewGrantPageProps) {
 
   return (
     <div className="flex flex-col gap-6">
-      <Link
-        to="/grants"
-        search={{}}
-        className="inline-flex min-h-touch items-center gap-2 self-start rounded-sm text-sm text-text-secondary hover:text-text focus-visible:focus-ring"
-      >
-        <X aria-hidden className="size-4" />
-        Cancel
-      </Link>
-      <PageHeader
-        title="New grant"
-        description="A grant lets one SDK client sign one kind of transaction with one wallet, within the limits you set."
+      <ScreenBar
+        title="New spending rule"
+        back={
+          <Link to="/grants" search={{}} aria-label="Cancel and go back to spending rules" className={backLinkClasses}>
+            <BackArrow />
+          </Link>
+        }
       />
+      <p className="m-0 max-w-[64ch] text-sm text-text-secondary">
+        A rule lets one app send one kind of payment from one wallet, within the limits you set. Anything outside every
+        rule is refused.
+      </p>
 
       <form
         noValidate
@@ -479,9 +480,9 @@ export function NewGrantPage({ prefill = {} }: NewGrantPageProps) {
         }}
         className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="flex flex-col gap-6 lg:col-span-8">
-          <Panel title="Client and wallet">
+          <Panel title="App and wallet">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field label="SDK client" required>
+              <Field label="App" required>
                 <Controller
                   name="clientId"
                   control={control}
@@ -494,7 +495,7 @@ export function NewGrantPage({ prefill = {} }: NewGrantPageProps) {
                         setValue('walletAccessId', '');
                       }}
                       onBlur={field.onBlur}
-                      placeholder={clients.isPending ? 'Loading…' : 'Choose a client'}
+                      placeholder={clients.isPending ? 'Loading…' : 'Choose an app'}
                     />
                   )}
                 />
@@ -507,9 +508,9 @@ export function NewGrantPage({ prefill = {} }: NewGrantPageProps) {
                   ? {
                       hint: (
                         <>
-                          This client can’t use any wallet.{' '}
+                          This app can’t use any wallet yet.{' '}
                           <Link to="/clients/$clientId" params={{ clientId: Number(clientId) }} className={linkClasses}>
-                            Grant wallet access first
+                            Add a wallet to it first
                           </Link>
                         </>
                       ),
@@ -527,14 +528,14 @@ export function NewGrantPage({ prefill = {} }: NewGrantPageProps) {
                       onValueChange={field.onChange}
                       onBlur={field.onBlur}
                       disabled={clientId === '' || accessOptions.length === 0}
-                      placeholder={clientId === '' ? 'Choose a client first' : 'Choose a wallet'}
+                      placeholder={clientId === '' ? 'Choose an app first' : 'Choose a wallet'}
                     />
                   )}
                 />
               </Field>
             </div>
             {(accesses.isError || clients.isError || wallets.isError) && (
-              <Notice tone="negative" title="Couldn’t load clients and wallets" className="mt-4">
+              <Notice tone="negative" title="Couldn’t load apps and wallets" className="mt-4">
                 {describeError(accesses.error ?? clients.error ?? wallets.error).message}
               </Notice>
             )}
@@ -650,11 +651,11 @@ export function NewGrantPage({ prefill = {} }: NewGrantPageProps) {
                     </Button>
                   </fieldset>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <Field label="Volume limit" required error={errors.etherLimit?.message} hint="Total ETH sent per window.">
+                    <Field label="Amount limit" required error={errors.etherLimit?.message} hint="Total ETH sent per window.">
                       <UnitInput unit="ETH" placeholder="0.0" {...register('etherLimit')} />
                     </Field>
                     <WindowField
-                      label="Volume window"
+                      label="Amount window"
                       name="etherWindow"
                       unitName="etherWindowUnit"
                       register={register}
@@ -666,7 +667,7 @@ export function NewGrantPage({ prefill = {} }: NewGrantPageProps) {
               ) : (
                 <div className="flex flex-col gap-5">
                   {chainTokens.length > 0 ? (
-                    <Field label="Token from Arbiter’s registry" hint="Or enter any contract address below.">
+                    <Field label="Known tokens" hint="Or enter any contract address below.">
                       <Select
                         options={tokenOptions}
                         value={selectedToken?.contract ?? ''}
@@ -679,7 +680,7 @@ export function NewGrantPage({ prefill = {} }: NewGrantPageProps) {
                   ) : (
                     registry !== undefined && (
                       <p className="m-0 text-sm text-text-muted">
-                        Arbiter’s registry has no tokens for chain <span className="data">{chainId === '' ? '—' : chainId}</span>.
+                        Arbiter knows no tokens on chain <span className="data">{chainId === '' ? '—' : chainId}</span>.
                       </p>
                     )
                   )}
@@ -694,13 +695,13 @@ export function NewGrantPage({ prefill = {} }: NewGrantPageProps) {
                   )}
                   {tokens.isPending && !rawUnitsAcknowledged && (
                     <p role="status" className="m-0 text-sm text-text-muted">
-                      Loading Arbiter’s token registry. Volume limits can be entered once it is loaded.
+                      Loading Arbiter’s list of known tokens. Amount limits can be entered once it is loaded.
                     </p>
                   )}
                   {tokens.isError && !rawUnitsAcknowledged && (
                     <Notice
                       tone="negative"
-                      title="Couldn’t load Arbiter’s token registry"
+                      title="Couldn’t load Arbiter’s list of known tokens"
                       actions={
                         <Button
                           variant="secondary"
@@ -713,10 +714,10 @@ export function NewGrantPage({ prefill = {} }: NewGrantPageProps) {
                         </Button>
                       }
                     >
-                      {describeError(tokens.error).message} Without it, token decimals are unknown: volume limits can only
+                      {describeError(tokens.error).message} Without it, token decimals are unknown: amount limits can only
                       be entered in raw base units.
                       <Checkbox
-                        label="Enter volume limits in raw base units"
+                        label="Enter amount limits in raw base units"
                         description="1 means one indivisible unit of the token, not one whole token."
                         checked={false}
                         onCheckedChange={(checked) => {
@@ -727,12 +728,12 @@ export function NewGrantPage({ prefill = {} }: NewGrantPageProps) {
                   )}
                   <Presence show={rawUnitsAcknowledged}>
                     <Notice tone="warning" title="Limits in raw base units">
-                      Arbiter’s token registry was not available. Volume limits below are raw base units of the token.
+                      Arbiter’s list of known tokens was not available. Amount limits below are raw base units of the token.
                     </Notice>
                   </Presence>
                   <Presence show={unknownContract}>
                     <Notice tone="warning" title="Unknown contract">
-                      Not in Arbiter’s token registry for this chain. Transfers of this token will be rejected. Limits
+                      Arbiter doesn’t know this token on this chain, so transfers of it will be refused. Limits
                       below are in raw base units.
                     </Notice>
                   </Presence>
@@ -751,9 +752,9 @@ export function NewGrantPage({ prefill = {} }: NewGrantPageProps) {
                   </Field>
                   <fieldset className="m-0 flex flex-col gap-3 border-0 p-0">
                     <legend className="mb-2 p-0 text-sm font-medium text-text-secondary">
-                      Volume limits{' '}
+                      Amount limits{' '}
                       <span className="font-normal text-text-muted">
-                        {registrySettled ? `(in ${tokenUnit})` : '(waiting for the token registry)'}
+                        {registrySettled ? `(in ${tokenUnit})` : '(waiting for the list of known tokens)'}
                       </span>
                     </legend>
                     {limitRows.map(({ item: f, className: motion }, i) => (
@@ -787,7 +788,7 @@ export function NewGrantPage({ prefill = {} }: NewGrantPageProps) {
                       </div>
                     ))}
                     <Presence show={volumeLimits.length === 0}>
-                      <Notice tone="warning" title="No volume limit">
+                      <Notice tone="warning" title="No amount limit">
                         Any amount of this token can be transferred.
                       </Notice>
                     </Presence>
@@ -799,7 +800,7 @@ export function NewGrantPage({ prefill = {} }: NewGrantPageProps) {
                         limits.append({ amount: '', window: '1', windowUnit: 'days' });
                       }}
                     >
-                      Add volume limit
+                      Add amount limit
                     </Button>
                   </fieldset>
                 </div>
@@ -823,7 +824,7 @@ export function NewGrantPage({ prefill = {} }: NewGrantPageProps) {
             )}
             <Summary control={control} decimalsFor={decimalsFor} token={selectedToken} />
             <Presence show={rootError !== undefined}>
-              {rootError !== undefined && <Notice tone="negative" title="Arbiter rejected the grant">{rootError}</Notice>}
+              {rootError !== undefined && <Notice tone="negative" title="Arbiter refused the rule">{rootError}</Notice>}
             </Presence>
             <Presence show={submitError !== null}>
               {submitError !== null && <Notice tone="negative" title={submitError.title}>{submitError.message}</Notice>}
@@ -835,7 +836,7 @@ export function NewGrantPage({ prefill = {} }: NewGrantPageProps) {
               loading={create.isPending}
               disabled={!ready || tokenAmountsBlocked}
             >
-              Create grant
+              Create rule
             </Button>
           </Card>
         </aside>
@@ -847,7 +848,7 @@ export function NewGrantPage({ prefill = {} }: NewGrantPageProps) {
 function SummaryRowStatic({ client, address }: { client: string | undefined; address: string | undefined }) {
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-base font-medium text-text">{client ?? 'Unknown client'}</span>
+      <span className="text-base font-medium text-text">{client ?? 'Unknown app'}</span>
       {address !== undefined && <Address value={address} noun="wallet address" />}
     </div>
   );

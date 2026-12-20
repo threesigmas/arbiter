@@ -45,7 +45,7 @@ export function UnsealPage() {
     if (outcome === undefined) return;
     switch (outcome) {
       case 'Unsealed':
-        toast({ title: 'Vault unsealed', tone: 'info' });
+        toast({ title: 'Vault unlocked', tone: 'info' });
         // The shell has already emitted the new state; make sure the cache agrees.
         await queryClient.invalidateQueries({ queryKey: queryKeys.connection });
         break;
@@ -88,25 +88,25 @@ export function UnsealPage() {
 
   return (
     <VaultFrame
-      title="Unseal the vault"
-      intro="The server restarted or was sealed. Enter the vault passphrase to resume signing."
+      title="Unlock the vault"
+      intro="The server restarted or the vault was locked. Enter the vault passphrase to resume signing."
     >
       <StateSwap stateKey={view} enter={view === 'pending' ? null : arrived ? 'sg-content-in' : 'sg-state-in'}>
       {view === 'pending' ? (
         <EchoLoader
           size={64}
-          label="Unsealing"
-          status="Unsealing. Deriving the key takes a few seconds."
+          label="Unlocking"
+          status="Unlocking. This takes a few seconds."
           className="sg-loader-in py-5"
         />
       ) : view === 'Unsealed' ? (
-        <Notice tone="info" title="Vault unsealed">
+        <Notice tone="info" title="Vault unlocked">
           Opening Arbiter.
         </Notice>
       ) : view === 'LockedOut' ? (
         <div className="flex flex-col items-start gap-4">
-          <Notice tone="warning" title="Unsealing is locked">
-            Too many wrong passphrases. The server now refuses every unseal attempt, even with the right passphrase,
+          <Notice tone="warning" title="Unlocking is blocked">
+            Too many wrong passphrases. The server now refuses every unlock attempt, even with the right passphrase,
             until it is restarted. Restart the Arbiter server, then try again.
           </Notice>
           <Button
@@ -126,10 +126,10 @@ export function UnsealPage() {
             <PasswordInput ref={inputRef} name="passphrase" autoFocus />
           </Field>
           {failures > 0 && (
-            <Notice tone="warning">Repeated failures lock unsealing until the server restarts.</Notice>
+            <Notice tone="warning">Repeated failures block unlocking until the server restarts.</Notice>
           )}
           <Button type="submit" variant="primary" size="lg" icon={<LockOpen aria-hidden />} disabled={!connected}>
-            Unseal
+            Unlock
           </Button>
         </form>
       )}

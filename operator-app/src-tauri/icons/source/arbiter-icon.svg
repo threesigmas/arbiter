@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Arbiter app icon: the echo A (src/components/brand/ArbiterMark.tsx) centred on the brand page
+       background (ink-950), corner radius 22.5% like the 3sigmas app icon. The mark's 120 x 144 artboard
+       is scaled 4.08x, so its 16-unit stroke is 65px, the stroke width of the 3sigmas icon's mark. -->
+  <rect width="1024" height="1024" rx="230.4" ry="230.4" fill="#0B0F14"/>
+  <g transform="translate(267.2 218.24) scale(4.08)">
+    <g transform="translate(10 12)" fill="none" stroke="#3DDC97" stroke-width="16" stroke-linejoin="miter" stroke-miterlimit="2" stroke-linecap="square">
+      <polyline points="8,112 50,8 92,112"/>
+      <polyline points="35,112 50,75 65,112" stroke-opacity="0.5"/>
+    </g>
+  </g>
+</svg>

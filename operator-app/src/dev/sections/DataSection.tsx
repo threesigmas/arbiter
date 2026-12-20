@@ -56,7 +56,7 @@ function WalletList({ state }: { state: 'loaded' | 'loading' | 'empty' | 'error'
         state === 'error'
           ? {
               title: 'Could not load wallets.',
-              message: 'The daemon closed the connection.',
+              message: 'The server closed the connection.',
               retrying,
               onRetry: () => {
                 setRetrying(true);
@@ -67,7 +67,7 @@ function WalletList({ state }: { state: 'loaded' | 'loading' | 'empty' | 'error'
             }
           : undefined
       }
-      empty={<EmptyState icon={<Wallet aria-hidden />} title="No wallets yet." description="Create a wallet to start granting clients access." />}
+      empty={<EmptyState icon={<Wallet aria-hidden />} title="No wallets yet." description="Create a wallet, then let an app use it." />}
       actions={() => (
         <Button variant="ghost" className="h-[32px] px-3 text-sm">
           Details

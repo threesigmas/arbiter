@@ -38,7 +38,7 @@ const EASINGS = [
   ['--motion-easing-spring', 'ease-spring', 'Dialogs, popovers, press release: 2.8% overshoot'],
 ] as const;
 
-const SCREENS = ['Wallets', 'Wallet #3', 'Grants for wallet #3', 'New grant'] as const;
+const SCREENS = ['Spending rules', 'Rules for Payments bot', 'New spending rule', 'Review'] as const;
 
 /**
  * A miniature screen stack. Its region is the `.sg-route` only while its own
@@ -72,7 +72,7 @@ function ScreenDemo() {
           Forward
         </Button>
         <Button icon={<ArrowRightLeft aria-hidden />} onClick={() => { go('lateral', (index + 2) % SCREENS.length); }}>
-          Lateral (another tab)
+          Lateral (same screen, new state)
         </Button>
       </div>
       <div ref={region} className="overflow-hidden rounded-md">
@@ -81,7 +81,8 @@ function ScreenDemo() {
           <h4 className="m-0 text-2xl font-semibold">{SCREENS[index]}</h4>
           <p className="m-0 max-w-[52ch] text-sm text-text-secondary">
             Forward slides in from the inline end through a light blur; back is mirrored; lateral only cross-fades
-            through the blur. In the app every navigation does this, and the chrome around the content stays still.
+            through the blur. Tab changes have their own recipe (see Shell and boot). In the app every navigation
+            does this, and the chrome around the content stays still.
           </p>
         </Card>
       </div>
@@ -147,7 +148,7 @@ function DemoList({ rows }: { rows: readonly number[] | undefined }) {
           <div>
             <div className={i === entries.length - 1 ? undefined : 'pb-2'}>
               <div style={style} className={cn('flex items-center justify-between rounded-md border border-border bg-surface px-4 py-3', className)}>
-                <span className="text-sm">Wallet access</span>
+                <span className="text-sm">Spending rule</span>
                 <span className="data text-sm text-text-muted">#{item}</span>
               </div>
             </div>
@@ -165,15 +166,15 @@ function StateDemo() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap gap-2">
         <Button icon={<LockOpen aria-hidden />} onClick={() => { setSealed((s) => !s); }}>
-          {sealed ? 'Unseal' : 'Seal'}
+          {sealed ? 'Unlock' : 'Lock'}
         </Button>
         <Button onClick={() => { setNotice((n) => !n); }}>{notice ? 'Hide' : 'Show'} notice</Button>
       </div>
       <Card className="flex flex-col gap-4">
         <StateSwap stateKey={sealed ? 'sealed' : 'unsealed'} className="flex flex-col items-start gap-3">
-          <StatusPill status={sealed ? 'warning' : 'ok'} label={sealed ? 'Sealed' : 'Unsealed'} />
+          <StatusPill status={sealed ? 'warning' : 'ok'} label={sealed ? 'Locked' : 'Unlocked'} />
           <p className="m-0 text-sm text-text-secondary">
-            {sealed ? 'Enter the vault passphrase to resume signing.' : 'The vault is open. SDK clients can sign through their grants.'}
+            {sealed ? 'Enter the vault passphrase to resume signing.' : 'The vault is unlocked. Apps can send what their spending rules allow.'}
           </p>
         </StateSwap>
         <Presence show={notice}>
@@ -269,7 +270,7 @@ export function MotionSection() {
 
       <Group
         title="Screen changes"
-        note="View Transitions with the types sg-forward, sg-back and sg-lateral (or data-sg-nav on <html>). In the app the router picks the type: forward to go deeper or to the next setup step, back to return, lateral between sidebar tabs and to or from the splash."
+        note="View Transitions with the types sg-forward, sg-back and sg-lateral (or data-sg-nav on <html>). In the app the router picks the type: forward to go deeper or to the next setup step, back to return, lateral for a new state of the same screen and to or from the splash. Primary tabs use the app's own app-tab-forward / app-tab-back (Shell and boot)."
       >
         <ScreenDemo />
       </Group>

@@ -64,7 +64,7 @@ export function BootstrapPage() {
     if (outcome === undefined) return;
     switch (outcome) {
       case 'Bootstrapped':
-        toast({ title: 'Vault created and unsealed', tone: 'info' });
+        toast({ title: 'Vault set up and unlocked', tone: 'info' });
         await queryClient.invalidateQueries({ queryKey: queryKeys.connection });
         break;
       case 'AlreadyBootstrapped':
@@ -79,19 +79,19 @@ export function BootstrapPage() {
 
   return (
     <VaultFrame
-      title="Create the vault passphrase"
-      intro="The vault has no root key yet. Choose the passphrase that encrypts it."
+      title="Set up the vault"
+      intro="This server’s vault is new. Choose the passphrase that protects it."
     >
       <StateSwap stateKey={view} enter={view === 'pending' ? null : arrived ? 'sg-content-in' : 'sg-state-in'}>
       {view === 'pending' ? (
         <EchoLoader
           size={64}
-          label="Creating vault"
-          status="Creating the vault. Deriving the key takes a few seconds."
+          label="Setting up the vault"
+          status="Setting up the vault. This takes a few seconds."
           className="sg-loader-in py-5"
         />
       ) : view === 'created' ? (
-        <Notice tone="info" title="Vault created and unsealed">
+        <Notice tone="info" title="Vault set up and unlocked">
           Opening Arbiter.
         </Notice>
       ) : (
@@ -99,7 +99,7 @@ export function BootstrapPage() {
           {phase.kind === 'outcome' && <OutcomeNotice outcome={phase.outcome} />}
           {phase.kind === 'error' && <ErrorNotice copy={describeError(phase.error)} />}
           <Notice tone="warning">
-            This passphrase encrypts the vault&apos;s root key. Arbiter can&apos;t recover it. Store it somewhere safe.
+            This passphrase protects every key in the vault. Arbiter can&apos;t recover it. Store it somewhere safe.
           </Notice>
           <Field label="Passphrase" hint={`At least ${String(MIN_PASSPHRASE_CHARS)} characters.`} error={errors.passphrase}>
             <PasswordInput ref={passphraseRef} name="passphrase" autoFocus />
@@ -108,7 +108,7 @@ export function BootstrapPage() {
             <PasswordInput ref={confirmRef} name="confirm" />
           </Field>
           <Button type="submit" variant="primary" size="lg" icon={<ShieldPlus aria-hidden />} disabled={!connected}>
-            Create vault
+            Set up vault
           </Button>
         </form>
       )}

@@ -51,7 +51,7 @@ export function bootView({ state, loadError }: BootInput): BootView {
       };
     case 'Authenticating':
       return {
-        status: connection.with_bootstrap_token ? 'Registering with bootstrap token' : 'Authenticating',
+        status: connection.with_bootstrap_token ? 'Registering this device' : 'Signing in',
         ready: false,
         shouldConnect: false,
       };

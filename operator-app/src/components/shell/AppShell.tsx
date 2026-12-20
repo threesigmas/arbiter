@@ -1,11 +1,12 @@
-import { Link, type LinkProps } from '@tanstack/react-router';
-import { Bell, type LucideIcon } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { Link, type LinkProps, useRouterState } from '@tanstack/react-router';
+import type { LucideIcon } from 'lucide-react';
+import { type ReactNode, useEffect, useState } from 'react';
 
-import { Logo } from '@/components/brand/Logo';
+import { ArbiterLockup } from '@/components/brand/ArbiterMark';
 import { GlassLayer } from '@/components/ui/glass';
-import { Tooltip } from '@/components/ui/Tooltip';
 import { cn } from '@/lib/cn';
+
+import { SCREEN_BAR_HEIGHT_CLASS, ScreenBarSlot } from './ScreenBar';
 
 export interface NavItem {
   /** A registered route path (typed against the route tree). */
@@ -18,109 +19,155 @@ export interface NavItem {
   badge?: number;
 }
 
-export interface CalloutIndicatorProps {
-  /** Number of items waiting for the operator; 0 hides the count. */
-  count: number;
-  /** Accessible description, e.g. "Pending approvals". The count is prepended. */
-  label: string;
-  onClick: () => void;
-}
-
 export interface AppShellProps {
-  /** Primary navigation. Phones show these as a bottom bar: keep it to 5 or fewer. */
+  /** Primary navigation. Phones show these as a bottom bar: keep it to 5 or 6. */
   nav: readonly NavItem[];
-  /** Vault / connection state, e.g. a StatusPill. Shown at the bottom of the sidebar and in the phone top bar. */
-  status?: ReactNode;
-  /** Compact variant of `status` for the phone top bar. Defaults to `status`. */
-  statusCompact?: ReactNode;
-  /** Bell with a count for things that need the operator (approvals, callouts). */
-  callout?: CalloutIndicatorProps;
+  /** The footer status bar's content (a StatusBar). Full width at the bottom; a strip above the phone's bottom bar. */
+  statusBar?: ReactNode;
   children: ReactNode;
   /**
-   * The content region is the screen-change region (`.sg-route`): it travels
-   * on navigation while the chrome stays put. Default true; turn it off for
-   * previews (a view-transition name must be unique on the page).
+   * The content region is the screen-change region (`.sg-route`) and the
+   * chrome is named for view transitions (it stays still). Default true;
+   * turn it off for previews: a view-transition name must be unique on the
+   * page.
    */
   routeRegion?: boolean;
   className?: string;
 }
 
+function within(path: string, prefix: string): boolean {
+  return path === prefix || path.startsWith(`${prefix}/`);
+}
+
+/** Index of the nav item for `pathname`, or -1. */
+export function activeNavIndex(nav: readonly NavItem[], pathname: string): number {
+  const path = pathname.replace(/\/+$/, '') || '/';
+  return nav.findIndex((item) => (item.exact === true ? path === item.to : within(path, item.to)));
+}
+
+// The highlight's last position, so a shell that mounts in a new place (the
+// standalone Settings screen has its own shell) glides from where the
+// previous one left off instead of appearing.
+let lastHighlight = -1;
+
+/** Where the nav highlight is drawn: starts at the last position and moves to `index` on the next frame. */
+function useHighlightIndex(index: number, remember: boolean): number {
+  const [shown, setShown] = useState(() => (remember && lastHighlight >= 0 && index >= 0 ? lastHighlight : index));
+  useEffect(() => {
+    if (remember && index >= 0) lastHighlight = index;
+    if (shown === index) return undefined;
+    const frame = requestAnimationFrame(() => {
+      setShown(index);
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+    };
+  }, [index, shown, remember]);
+  return shown;
+}
+
 /**
  * The app frame. Layout follows the shell's own width (container queries),
- * not the viewport, so it also previews correctly inside /dev/design:
- * a sidebar from 768px up, a top bar + bottom nav below that.
+ * not the viewport, so it also previews correctly inside /dev/design: a
+ * sidebar from 768px up, a top bar + bottom nav below that.
  *
- * The 3sigmas wordmark in the sidebar is static (never animated). The
- * wordmark is used rather than the primary lockup because at sidebar width
- * the lockup's CAPITAL MANAGEMENT line would fall under 10px, below the
- * brand guidelines' minimum.
+ * - The Arbiter lockup heads the sidebar (the phone's top bar); it is static.
+ * - Each screen's fixed title bar (<ScreenBar>, 52px) sits above the content
+ *   region, so content starts at the same height on every screen.
+ * - The footer status bar spans the window; on phones it is a strip above
+ *   the bottom bar.
+ * - The active-nav highlight glides between items.
  *
- * Chrome is pane glass floating over the app's backdrop: the sidebar, or the phone's top bar and bottom nav. Only the content
+ * Chrome is pane glass floating over the app's backdrop. Only the content
  * region scrolls, and only it moves on a screen change.
  */
-export function AppShell({ nav, status, statusCompact, callout, children, routeRegion = true, className }: AppShellProps) {
+export function AppShell({ nav, statusBar, children, routeRegion = true, className }: AppShellProps) {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const active = activeNavIndex(nav, pathname);
+  const highlight = useHighlightIndex(active, routeRegion);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const vt = (name: string) => (routeRegion ? name : undefined);
+
   return (
-    <div className={cn('@container/shell h-dvh w-full text-text', className)}>
-      <a
-        href="#main"
-        className="sr-only z-50 rounded-md bg-surface-raised px-4 py-2 text-sm focus-visible:not-sr-only focus-visible:absolute focus-visible:top-2 focus-visible:left-2"
-      >
-        Skip to content
-      </a>
-      <div className="flex h-full min-h-0 flex-col @3xl/shell:flex-row">
-        {/* Desktop sidebar */}
-        <aside className="sg-glass m-3 mr-0 hidden w-[248px] flex-none flex-col @3xl/shell:flex">
-          <GlassLayer depth={1}>
-          <div className="flex flex-col gap-1 px-3 pt-4 pb-2">
-            <Logo variant="wordmark" height={36} />
-            <span className="px-3 text-sm font-medium text-text-secondary">Arbiter</span>
-          </div>
-          <nav aria-label="Primary" className="min-h-0 flex-1 overflow-y-auto px-3 py-4">
-            <ul className="m-0 flex list-none flex-col gap-1 p-0">
-              {nav.map((item) => (
-                <li key={item.to}>
-                  <SidebarLink item={item} />
-                </li>
-              ))}
-            </ul>
-          </nav>
-          {(status !== undefined || callout !== undefined) && (
-            <div className="flex flex-col gap-3 border-t border-border p-4">
-              {callout !== undefined && <CalloutButton {...callout} wide />}
-              {status !== undefined && <div className="flex flex-wrap items-center gap-2">{status}</div>}
-            </div>
-          )}
-          </GlassLayer>
-        </aside>
-
-        {/* Phone top bar */}
-        <header className="sg-glass m-2 mb-0 flex h-[56px] flex-none items-center gap-3 px-4 @3xl/shell:hidden">
-          <GlassLayer depth={1}>
-          <Logo variant="mark" height={24} clearSpace={false} alt="" />
-          <span className="text-md font-semibold">Arbiter</span>
-          <span className="sr-only">by 3sigmas</span>
-          <div className="ml-auto flex min-w-0 items-center gap-2">
-            {(statusCompact ?? status) !== undefined && (
-              <div className="flex min-w-0 items-center">{statusCompact ?? status}</div>
-            )}
-            {callout !== undefined && <CalloutButton {...callout} />}
-          </div>
-          </GlassLayer>
-        </header>
-
-        <main
-          id="main"
-          tabIndex={-1}
-          className={cn('min-h-0 min-w-0 flex-1 overflow-y-auto outline-none', routeRegion && 'sg-route')}
+    <ScreenBarSlot.Provider value={slot}>
+      <div className={cn('@container/shell flex h-dvh w-full flex-col text-text', className)}>
+        <a
+          href="#main"
+          className="sr-only z-50 rounded-md bg-surface-raised px-4 py-2 text-sm focus-visible:not-sr-only focus-visible:absolute focus-visible:top-2 focus-visible:left-2"
         >
-          <div className="mx-auto w-full max-w-page px-4 py-5 @3xl/shell:px-6 @3xl/shell:py-6">{children}</div>
-        </main>
+          Skip to content
+        </a>
+        <div className="flex min-h-0 flex-1 flex-col @3xl/shell:flex-row">
+          {/* Desktop sidebar */}
+          <aside className={cn('sg-glass m-3 mr-0 hidden w-[232px] flex-none flex-col @3xl/shell:flex', vt('app-vt-sidebar'))}>
+            <GlassLayer depth={1}>
+              <div className="flex h-[52px] flex-none items-center px-5">
+                <ArbiterLockup height={22} />
+              </div>
+              <nav aria-label="Primary" className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
+                <ul className="relative m-0 flex list-none flex-col gap-1 p-0">
+                  {highlight >= 0 && (
+                    <li
+                      aria-hidden
+                      className="app-nav-highlight pointer-events-none absolute inset-x-0 top-0 h-touch rounded-md bg-surface-hover shadow-[inset_2px_0_0_var(--text)]"
+                      style={{ transform: `translateY(calc(${String(highlight)} * (var(--layout-touch-min) + var(--space-1))))` }}
+                    />
+                  )}
+                  {nav.map((item) => (
+                    <li key={item.to} className="relative">
+                      <SidebarLink item={item} />
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            </GlassLayer>
+          </aside>
+
+          {/* Phone top bar */}
+          <header className={cn('sg-glass m-2 mb-0 flex h-[48px] flex-none items-center px-4 @3xl/shell:hidden', vt('app-vt-topbar'))}>
+            <GlassLayer depth={1}>
+              <ArbiterLockup height={20} />
+            </GlassLayer>
+          </header>
+
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col @3xl/shell:pt-3">
+            <div className={cn(SCREEN_BAR_HEIGHT_CLASS, 'flex-none border-b border-border', vt('app-vt-titlebar'))}>
+              <div ref={setSlot} className="mx-auto h-full w-full max-w-page px-4 @3xl/shell:px-6" />
+            </div>
+            <main
+              id="main"
+              tabIndex={-1}
+              className={cn('min-h-0 min-w-0 flex-1 overflow-y-auto outline-none', routeRegion && 'sg-route')}
+            >
+              <div className="mx-auto w-full max-w-page px-4 py-5 @3xl/shell:px-6">{children}</div>
+            </main>
+          </div>
+        </div>
+
+        {statusBar !== undefined && (
+          <footer
+            aria-label="Status"
+            className={cn(
+              'sg-glass mx-2 mb-1 h-[28px] flex-none px-3 @3xl/shell:m-0 @3xl/shell:h-[30px] @3xl/shell:rounded-none',
+              vt('app-vt-statusbar'),
+            )}
+          >
+            <GlassLayer depth={1}>{statusBar}</GlassLayer>
+          </footer>
+        )}
 
         {/* Phone bottom nav */}
-        <div className="flex-none px-2 pt-0 pb-[max(var(--space-2),env(safe-area-inset-bottom))] @3xl/shell:hidden">
+        <div className={cn('flex-none px-2 pt-0 pb-[max(var(--space-2),env(safe-area-inset-bottom))] @3xl/shell:hidden', vt('app-vt-bottomnav'))}>
           <nav aria-label="Primary" className="sg-glass overflow-hidden">
             <GlassLayer depth={1}>
-              <ul className="m-0 flex list-none p-0">
+              <ul className="relative m-0 flex list-none p-0">
+                {highlight >= 0 && (
+                  <li
+                    aria-hidden
+                    className="app-nav-highlight pointer-events-none absolute top-0 left-0 h-[2px] bg-text"
+                    style={{ width: `${String(100 / nav.length)}%`, transform: `translateX(${String(highlight * 100)}%)` }}
+                  />
+                )}
                 {nav.map((item) => (
                   <li key={item.to} className="min-w-0 flex-1">
                     <BottomLink item={item} />
@@ -131,7 +178,7 @@ export function AppShell({ nav, status, statusCompact, callout, children, routeR
           </nav>
         </div>
       </div>
-    </div>
+    </ScreenBarSlot.Provider>
   );
 }
 
@@ -144,30 +191,41 @@ function NavBadge({ count }: { count: number }) {
   );
 }
 
+function badgeLabel(count: number | undefined): string | undefined {
+  return count === undefined || count <= 0 ? undefined : `, ${String(count)} pending`;
+}
+
 function SidebarLink({ item }: { item: NavItem }) {
   const Icon = item.icon;
+  const extra = badgeLabel(item.badge);
   return (
     <Link
       to={item.to}
       activeOptions={{ exact: item.exact ?? false }}
       className={cn(
-        'sg-pressable flex min-h-touch items-center gap-3 rounded-md px-3 text-sm font-medium text-text-secondary',
+        'sg-pressable relative flex h-touch items-center gap-3 rounded-md px-3 text-sm font-medium text-text-secondary',
         'hover:bg-surface-hover hover:text-text focus-visible:focus-ring',
-        // Neutral active state ("green is earned"): the solid hover surface (the
-        // kit's selected row on glass) + text + weight, plus a --text bar so it
-        // never relies on colour alone.
-        'aria-[current=page]:bg-surface-hover aria-[current=page]:font-semibold aria-[current=page]:text-text aria-[current=page]:shadow-[inset_2px_0_0_var(--text)]',
+        // Neutral active state ("green is earned"): text + weight here; the
+        // gliding highlight behind the item draws the hover surface and a
+        // --text bar, so it never relies on colour alone.
+        'aria-[current=page]:font-semibold aria-[current=page]:text-text aria-[current=page]:hover:bg-transparent',
       )}
     >
       <Icon aria-hidden className="size-5" />
       <span className="truncate">{item.label}</span>
-      {item.badge !== undefined && <NavBadge count={item.badge} />}
+      {extra !== undefined && <span className="sr-only">{extra}</span>}
+      {item.badge !== undefined && (
+        <span aria-hidden className="ml-auto inline-flex">
+          <NavBadge count={item.badge} />
+        </span>
+      )}
     </Link>
   );
 }
 
 function BottomLink({ item }: { item: NavItem }) {
   const Icon = item.icon;
+  const extra = badgeLabel(item.badge);
   return (
     <Link
       to={item.to}
@@ -175,45 +233,23 @@ function BottomLink({ item }: { item: NavItem }) {
       className={cn(
         'sg-pressable relative flex min-h-[56px] flex-col items-center justify-center gap-1 px-1 text-xs text-text-muted',
         'hover:text-text focus-visible:focus-ring',
-        'aria-[current=page]:font-semibold aria-[current=page]:text-text aria-[current=page]:shadow-[inset_0_2px_0_var(--text)]',
+        // Text + weight; the gliding --text bar along the top marks it too.
+        'aria-[current=page]:font-semibold aria-[current=page]:text-text',
       )}
     >
       <span className="relative">
         <Icon aria-hidden className="size-5" />
         {item.badge !== undefined && item.badge > 0 && (
-          <span className="data absolute -top-1 -right-2 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-text px-1 text-xs leading-none text-bg">
+          <span
+            aria-hidden
+            className="data absolute -top-1 -right-2 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-text px-1 text-xs leading-none text-bg"
+          >
             {item.badge > 99 ? '99+' : item.badge}
           </span>
         )}
       </span>
       <span className="max-w-full truncate">{item.label}</span>
+      {extra !== undefined && <span className="sr-only">{extra}</span>}
     </Link>
   );
-}
-
-function CalloutButton({ count, label, onClick, wide = false }: CalloutIndicatorProps & { wide?: boolean }) {
-  const name = count > 0 ? `${count} ${label.toLowerCase()}` : `No ${label.toLowerCase()}`;
-  const button = (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={name}
-      className={cn(
-        'sg-pressable relative inline-flex items-center gap-2 rounded-md text-sm text-text-secondary',
-        'hover:bg-surface-hover hover:text-text focus-visible:focus-ring',
-        wide ? 'min-h-touch w-full px-3' : 'size-touch justify-center',
-      )}
-    >
-      <span className="relative inline-flex">
-        <Bell aria-hidden className="size-5" />
-        {count > 0 && (
-          <span className="data absolute -top-1 -right-2 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-warning px-1 text-xs leading-none font-medium text-bg">
-            {count > 99 ? '99+' : count}
-          </span>
-        )}
-      </span>
-      {wide && <span className="truncate">{label}</span>}
-    </button>
-  );
-  return wide ? button : <Tooltip content={name}>{button}</Tooltip>;
 }

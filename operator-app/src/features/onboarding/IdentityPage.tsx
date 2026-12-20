@@ -42,17 +42,17 @@ export function IdentityPage() {
       ) : identity.data.type === 'Missing' ? null : (
         <>
           <Card className="flex flex-col gap-3">
-            <p className="m-0 text-xs text-text-muted">Public key fingerprint (SHA-256)</p>
+            <p className="m-0 text-xs text-text-muted">Key fingerprint</p>
             <div className="text-lg sm:text-xl">
               <Fingerprint value={identity.data.public_key.fingerprint} full />
             </div>
             <div className="flex flex-wrap items-center gap-2 text-sm text-text-secondary">
               <span>
-                ML-DSA-87 · stored in {keyStoreLabel(identity.data.store)}
+                Stored in {keyStoreLabel(identity.data.store)}
               </span>
               {identity.data.store === 'DevFile' && (
                 <Badge tone="warning" icon={<TriangleAlert aria-hidden />}>
-                  Dev key store
+                  Development only
                 </Badge>
               )}
             </div>

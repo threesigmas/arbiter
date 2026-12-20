@@ -43,7 +43,7 @@ describe('ServerPage', () => {
     // Preview: host:port and the CA fingerprint in groups, token presence only.
     expect(await screen.findByText('127.0.0.1:50051')).toBeInTheDocument();
     expect(screen.getByText(CA_FINGERPRINT.slice(0, 4).toUpperCase(), { exact: false })).toBeInTheDocument();
-    expect(screen.getByText('Bootstrap token included')).toBeInTheDocument();
+    expect(screen.getByText('Includes a setup token')).toBeInTheDocument();
     expect(container.textContent).not.toContain(TOKEN);
 
     await waitFor(() => {

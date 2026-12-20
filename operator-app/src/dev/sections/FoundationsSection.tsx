@@ -138,7 +138,7 @@ export function FoundationsSection() {
                 <span className="text-xs text-text-muted">{use}</span>
               </div>
               <p className={cn('m-0 min-w-0 truncate font-semibold', cls, (name === 'base' || name === 'sm' || name === 'md' || name === 'lg' || name === 'xs') && 'font-normal')}>
-                Unseal the vault
+                Unlock the vault
               </p>
             </div>
           ))}

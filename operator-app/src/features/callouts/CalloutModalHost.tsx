@@ -12,14 +12,19 @@ import { useCallouts } from '@/features/session/queries';
 import { CalloutDetails } from './CalloutDetails';
 import { calloutName, useCalloutRespond } from './respond';
 
+/** Requests put off with "Later" during this run of the app. */
+const deferredIds = new Set<string>();
+
 /**
- * Opens a modal for each new SDK-client connection request. "Later" (or Esc)
- * closes it and leaves the request pending in /callouts. Mounted once by the
+ * Opens a dialog for each new request from an app asking to connect. "Later"
+ * (or Esc) closes it and leaves the request pending in Requests (/callouts). Mounted once by the
  * session shell.
  */
 export function CalloutModalHost() {
   const callouts = useCallouts().data;
-  const [dismissed, setDismissed] = useState<ReadonlySet<string>>(() => new Set());
+  // Seeded from `deferredIds` so a request put off with "Later" stays put off
+  // when the shell remounts (Settings renders its own shell).
+  const [dismissed, setDismissed] = useState<ReadonlySet<string>>(() => new Set(deferredIds));
   const respond = useCalloutRespond();
   const toast = useToast();
 
@@ -38,7 +43,7 @@ export function CalloutModalHost() {
   useEffect(
     () =>
       subscribeCalloutRemovals((removal) => {
-        const name = removal.callout === undefined ? 'The client' : calloutName(removal.callout);
+        const name = removal.callout === undefined ? 'The app' : calloutName(removal.callout);
         switch (removal.reason) {
           case 'CancelledByClient':
             toast({ title: `${name} withdrew the request.`, tone: 'info' });
@@ -47,7 +52,7 @@ export function CalloutModalHost() {
             if (currentRef.current?.id === removal.id) {
               toast({
                 title: 'Connection lost',
-                description: 'Pending requests were dropped. The client has to ask again.',
+                description: 'Pending requests were dropped. The app has to ask again.',
                 tone: 'warning',
               });
             }
@@ -62,6 +67,7 @@ export function CalloutModalHost() {
   const later = () => {
     if (current === undefined) return;
     const id = current.id;
+    deferredIds.add(id);
     setDismissed((prev) => new Set(prev).add(id));
   };
 
@@ -76,7 +82,7 @@ export function CalloutModalHost() {
     >
       {shown !== undefined && (
         <DialogContent
-          title="New SDK client wants to connect"
+          title="An app wants to connect"
           {...(queue.length > 1 ? { description: `1 of ${String(queue.length)} pending requests` } : {})}
           dismissible={!busy}
           hideClose={busy}
@@ -115,7 +121,7 @@ export function CalloutModalHost() {
             <CalloutDetails callout={shown} />
             <p className="m-0 flex items-start gap-2 text-sm text-text-secondary">
               <Info aria-hidden className="mt-px size-4 flex-none text-info" />
-              Approving lets this client ask for signatures. It still needs wallet access and a grant to sign anything.
+              Approving lets this app ask for signatures. It still needs a wallet and a spending rule before it can send anything.
             </p>
           </StateSwap>
         </DialogContent>

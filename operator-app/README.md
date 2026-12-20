@@ -1,6 +1,6 @@
 # Arbiter Operator App
 
-The operator app is the owner's console for an Arbiter server. With it an operator creates their identity key, connects and authenticates, bootstraps or unseals the vault, manages EVM wallets, SDK clients, wallet access and EVM grants, and approves or denies SDK clients that ask to connect.
+The operator app is the owner's console for an Arbiter server. With it an operator creates their identity key, connects and signs in, sets up or unlocks the vault, manages EVM wallets, the apps (SDK clients) that may use them and the spending rules (grants) that limit what each app may send, and approves or denies apps that ask to connect.
 
 It is a Tauri 2 app for Linux, macOS, Windows, Android and iOS: a thin Rust shell in `src-tauri/` and a React 19 + strict TypeScript frontend in `src/`. All protocol logic lives in [`server/crates/arbiter-operator-client`](../server/crates/arbiter-operator-client), which the shell uses as a path dependency. There is no browser build: the app needs the Rust shell for gRPC, TLS pinning and key storage.
 
@@ -69,7 +69,7 @@ After changing a Tauri command, event or DTO, regenerate the frontend bindings w
 pnpm tauri build      # deb + rpm on Linux; devtools are off in release builds
 ```
 
-App icons in `src-tauri/icons/` are generated with `pnpm tauri icon src/brand/icon/app-icon-1024.png`; run `pnpm icons:macos` afterwards to rebuild `icon.icns`.
+App icons in `src-tauri/icons/` are generated from `src-tauri/icons/source/arbiter-icon.svg` with `pnpm tauri icon src-tauri/icons/source/arbiter-icon.svg`; run `pnpm icons:macos` afterwards to rebuild `icon.icns` with Apple's padding. The favicon is `public/favicon.svg`.
 
 ## Source layout
 
@@ -77,7 +77,7 @@ App icons in `src-tauri/icons/` are generated with `pnpm tauri icon src/brand/ic
 src/
   routes/       TanStack Router file routes
   features/     screens and their queries, per area (session, onboarding, vault, wallets, clients, grants, callouts, …)
-  components/   UI kit, data formatters (addresses, amounts, …), logo, app shell
+  components/   UI kit, data formatters (addresses, amounts, …), Arbiter logo, app shell (title bar, status bar)
   lib/          IPC helpers, formatting, CSP nonce, logging, motion
   styles/       Tailwind v4 theme on the brand tokens
   brand/        3sigmas brand assets (logos, icons, fonts, tokens, motion and glass styles); never edit these files

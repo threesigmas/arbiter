@@ -31,9 +31,9 @@ export function ActionsSection() {
           ))}
           {(
             [
-              ['primary', 'Unseal vault'],
+              ['primary', 'Unlock vault'],
               ['secondary', 'Export'],
-              ['destructive', 'Revoke grant'],
+              ['destructive', 'Delete rule'],
               ['ghost', 'Cancel'],
             ] as const
           ).map(([variant, label]) => (
@@ -89,7 +89,7 @@ export function ActionsSection() {
               }, 1500);
             }}
           >
-            Approve client
+            Approve app
           </Button>
         </Spec>
         <Spec label="IconButton · 44px target, tooltip = label">
@@ -140,21 +140,21 @@ export function OverlaysSection() {
           <Dialog>
             <DialogTrigger asChild>
               <Button variant="destructive" icon={<Trash2 aria-hidden />}>
-                Revoke grant
+                Delete rule
               </Button>
             </DialogTrigger>
             <DialogContent
               tone="destructive"
               size="sm"
-              title="Revoke this grant?"
-              description="The client can no longer sign with this wallet. This cannot be undone."
+              title="Delete this spending rule?"
+              description="The app can no longer send from this wallet. This cannot be undone."
               dismissible={!confirmBusy}
               hideClose={confirmBusy}
               footer={
                 <>
                   <DialogClose asChild>
                     <Button variant="ghost" disabled={confirmBusy}>
-                      Keep grant
+                      Keep rule
                     </Button>
                   </DialogClose>
                   <Button
@@ -167,7 +167,7 @@ export function OverlaysSection() {
                       }, 1500);
                     }}
                   >
-                    Revoke grant
+                    Delete rule
                   </Button>
                 </>
               }
@@ -175,7 +175,7 @@ export function OverlaysSection() {
           </Dialog>
         </Spec>
         <Spec label="Tooltip">
-          <Tooltip content="Signs EIP-1559 transfers up to the grant limit">
+          <Tooltip content="Sends ETH up to the rule’s limit">
             <Button variant="ghost">Hover or focus me</Button>
           </Tooltip>
         </Spec>
@@ -183,7 +183,7 @@ export function OverlaysSection() {
           <Button
             variant="secondary"
             onClick={() => {
-              toast({ title: 'Grant revoked', description: 'Client 7 can no longer use wallet 0x5290…9EE7.', tone: 'positive' });
+              toast({ title: 'Rule deleted', description: 'Payments bot can no longer send from 0x5290…9EE7.', tone: 'positive' });
             }}
           >
             Positive
@@ -191,7 +191,7 @@ export function OverlaysSection() {
           <Button
             variant="secondary"
             onClick={() => {
-              toast({ title: 'Vault sealed', description: 'Unseal it to sign again.', tone: 'warning' });
+              toast({ title: 'Vault locked', description: 'Unlock it to sign again.', tone: 'warning' });
             }}
           >
             Warning
@@ -199,7 +199,7 @@ export function OverlaysSection() {
           <Button
             variant="secondary"
             onClick={() => {
-              toast({ title: 'New client waiting', tone: 'info', action: { label: 'Review', altText: 'Review the new client', onClick: () => undefined } });
+              toast({ title: 'New app waiting', tone: 'info', action: { label: 'Review', altText: 'Review the new app', onClick: () => undefined } });
             }}
           >
             Info + action
@@ -207,7 +207,7 @@ export function OverlaysSection() {
           <Button
             variant="secondary"
             onClick={() => {
-              toast({ title: 'Signing failed', description: 'The daemon rejected the request.', tone: 'negative' });
+              toast({ title: 'Signing failed', description: 'The server refused the request.', tone: 'negative' });
             }}
           >
             Negative (sticky)
@@ -217,12 +217,12 @@ export function OverlaysSection() {
 
       <Group title="Tabs" note="Active tab: text colour, semibold, neutral underline. No green: it is earned by the primary action.">
         <Tabs defaultValue="wallets">
-          <TabsList aria-label="Client detail">
+          <TabsList aria-label="App detail">
             <TabsTrigger value="wallets">
               <Wallet aria-hidden /> Wallets
             </TabsTrigger>
             <TabsTrigger value="grants">
-              <KeyRound aria-hidden /> Grants
+              <KeyRound aria-hidden /> Rules
             </TabsTrigger>
             <TabsTrigger value="audit">Audit log</TabsTrigger>
             <TabsTrigger value="disabled" disabled>
@@ -230,10 +230,10 @@ export function OverlaysSection() {
             </TabsTrigger>
           </TabsList>
           <TabsContent value="wallets">
-            <p className="m-0 text-sm text-text-secondary">Two wallets are assigned to this client.</p>
+            <p className="m-0 text-sm text-text-secondary">This app can use two wallets.</p>
           </TabsContent>
           <TabsContent value="grants">
-            <p className="m-0 text-sm text-text-secondary">One active grant.</p>
+            <p className="m-0 text-sm text-text-secondary">One active rule.</p>
           </TabsContent>
           <TabsContent value="audit">
             <p className="m-0 text-sm text-text-secondary">No signing requests yet.</p>
@@ -251,7 +251,7 @@ export function OverlaysSection() {
             <span className="data text-xs text-text-muted">Card raised · raised glass</span>
             <p className="m-0 mt-2 text-sm text-text-secondary">For highlighted or floating content.</p>
           </Card>
-          <Panel title="Vault" description="Root key state" actions={<StatusPill status="ok" label="Unsealed" />}>
+          <Panel title="Vault" description="Whether Arbiter can sign" actions={<StatusPill status="ok" label="Unlocked" />}>
             <p className="m-0 text-sm text-text-secondary">Panel body.</p>
           </Panel>
         </Grid>

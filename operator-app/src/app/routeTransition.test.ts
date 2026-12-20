@@ -28,9 +28,13 @@ function change(from: string | undefined, to: string, opts: { fromSearch?: strin
 
 describe('navDirection', () => {
   it.each([
-    // Tabs are siblings, wherever inside them.
-    ['/wallets', '/clients', 'lateral'],
-    ['/clients/7', '/grants', 'lateral'],
+    // Another tab, wherever inside it: forward down the nav, back up it.
+    ['/wallets', '/clients', 'tab-forward'],
+    ['/clients/7', '/grants', 'tab-forward'],
+    ['/wallets', '/about', 'tab-forward'],
+    ['/callouts', '/wallets', 'tab-back'],
+    ['/grants/new', '/clients', 'tab-back'],
+    ['/about', '/callouts', 'tab-back'],
     // Inside one tab: deeper is forward, up is back.
     ['/clients', '/clients/7', 'forward'],
     ['/clients/7', '/clients', 'back'],
@@ -76,7 +80,8 @@ describe('directionOf / routeViewTransition', () => {
   it('types each navigation by its direction', () => {
     expect(types(change('/clients', '/clients/7'))).toEqual(['sg-forward']);
     expect(types(change('/clients/7', '/clients'))).toEqual(['sg-back']);
-    expect(types(change('/wallets', '/grants'))).toEqual(['sg-lateral']);
+    expect(types(change('/wallets', '/grants'))).toEqual(['app-tab-forward']);
+    expect(types(change('/grants', '/wallets'))).toEqual(['app-tab-back']);
   });
 
   it('treats a search-only change as lateral', () => {
@@ -157,6 +162,31 @@ describe('view-transition fallbacks', () => {
     await transition?.finished;
     await Promise.resolve();
     expect(doc.documentElement.dataset['sgNav']).toBeUndefined();
+  });
+
+  it('mirrors tab directions into data-sg-nav too', () => {
+    vi.stubGlobal('CSS', { supports: () => false });
+    const { doc } = fakeDocument(true);
+    let listener: Listener | undefined;
+    const router = {
+      subscribe: vi.fn((_event: string, fn: Listener) => {
+        listener = fn;
+        return () => undefined;
+      }),
+    };
+    installNavDirectionFallback(router as never, SECTIONS, doc);
+    listener?.(change('/wallets', '/callouts'));
+    expect(doc.documentElement.dataset['sgNav']).toBe('tab-forward');
+    listener?.(change('/callouts', '/clients/7'));
+    expect(doc.documentElement.dataset['sgNav']).toBe('tab-back');
+  });
+
+  it('startNavTransition passes the app tab types when supported', () => {
+    vi.stubGlobal('CSS', { supports: () => true });
+    const { doc, start } = fakeDocument(true);
+    const update = vi.fn();
+    startNavTransition(update, 'tab-back', doc);
+    expect(start).toHaveBeenCalledWith({ update, types: ['app-tab-back'] });
   });
 
   it('startNavTransition just updates without view transitions', () => {

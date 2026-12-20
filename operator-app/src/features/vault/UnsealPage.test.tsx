@@ -51,17 +51,17 @@ describe('UnsealPage', () => {
 
     const input = await screen.findByLabelText('Vault passphrase');
     await userEvent.type(input, SECRET);
-    await userEvent.click(screen.getByRole('button', { name: 'Unseal' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Unlock' }));
 
     expect(commandMocks.vaultUnseal).toHaveBeenCalledOnce();
     expect(commandMocks.vaultUnseal).toHaveBeenCalledWith(SECRET);
     // Cleared before the command finished; the loader replaces the form.
     expect((input as HTMLInputElement).value).toBe('');
-    expect(await screen.findByText(/Deriving the key/)).toBeInTheDocument();
+    expect(await screen.findByText(/This takes a few seconds/)).toBeInTheDocument();
 
     resolveUnseal({ status: 'ok', data: 'InvalidPassphrase' });
     expect(await screen.findByText('Wrong passphrase.')).toBeInTheDocument();
-    expect(screen.getByText('Repeated failures lock unsealing until the server restarts.')).toBeInTheDocument();
+    expect(screen.getByText('Repeated failures block unlocking until the server restarts.')).toBeInTheDocument();
     expect(screen.getByLabelText<HTMLInputElement>('Vault passphrase').value).toBe('');
 
     // Nowhere else: other commands, caches, DOM, logs.
@@ -78,7 +78,7 @@ describe('UnsealPage', () => {
 
   it('does not call the command for an empty passphrase', async () => {
     renderScreen(UnsealPage, { path: '/vault/unseal' });
-    await userEvent.click(await screen.findByRole('button', { name: 'Unseal' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Unlock' }));
     expect(await screen.findByText('Enter the vault passphrase.')).toBeInTheDocument();
     expect(commandMocks.vaultUnseal).not.toHaveBeenCalled();
   });
@@ -87,7 +87,7 @@ describe('UnsealPage', () => {
     commandMocks.vaultUnseal.mockResolvedValue(result);
     const harness = renderScreen(UnsealPage, { path: '/vault/unseal' });
     await userEvent.type(await screen.findByLabelText('Vault passphrase'), SECRET);
-    await userEvent.click(screen.getByRole('button', { name: 'Unseal' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Unlock' }));
     return harness;
   }
 
@@ -116,7 +116,7 @@ describe('UnsealPage', () => {
 
   it('LockedOut → replaces the form with a warning until the operator retries', async () => {
     await submitWith(ok('LockedOut'));
-    const notice = (await screen.findByText('Unsealing is locked')).closest('[role="status"]');
+    const notice = (await screen.findByText('Unlocking is blocked')).closest('[role="status"]');
     expect(notice).not.toBeNull();
     // Warning tone (token + icon + label), never the accent.
     expect(notice?.className).toContain('border-warning');
@@ -124,11 +124,11 @@ describe('UnsealPage', () => {
     expect(notice?.querySelector('svg')).not.toBeNull();
     expect(screen.getByText(/until it is restarted/)).toBeInTheDocument();
     expect(screen.queryByLabelText('Vault passphrase')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Unseal' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Unlock' })).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByLabelText('Vault passphrase')).toBeInTheDocument();
-    expect(screen.queryByText('Unsealing is locked')).not.toBeInTheDocument();
+    expect(screen.queryByText('Unlocking is blocked')).not.toBeInTheDocument();
   });
 
   it('stream closed → connection-lost copy with the gRPC status', async () => {
@@ -159,7 +159,7 @@ describe('BootstrapPage', () => {
     const second = screen.getByLabelText('Confirm passphrase');
     await userEvent.type(first, passphrase);
     await userEvent.type(second, confirm);
-    await userEvent.click(screen.getByRole('button', { name: 'Create vault' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Set up vault' }));
     return { first: first as HTMLInputElement, second: second as HTMLInputElement };
   }
 

@@ -5,7 +5,7 @@ import { Timestamp } from '@/components/data/Timestamp';
 import { calloutName } from './respond';
 
 /**
- * The request's data: client name (hero), version, description, key
+ * The request's data: app name, version, description, key
  * fingerprint, time received. One callout kind exists today
  * (`SdkClientConnection`); a new kind needs its own layout here.
  */
@@ -27,13 +27,13 @@ export function CalloutDetails({ callout, headingLevel = 'p' }: { callout: Callo
       </div>
       <dl className="m-0 flex flex-col gap-3">
         <div className="flex flex-col gap-1">
-          <dt className="text-xs text-text-muted">Public key fingerprint (SHA-256)</dt>
+          <dt className="text-xs text-text-muted">Key fingerprint</dt>
           <dd className="m-0 text-md">
             <Fingerprint value={callout.public_key.fingerprint} full />
           </dd>
         </div>
         <div className="flex flex-col gap-1">
-          <dt className="text-xs text-text-muted">Received</dt>
+          <dt className="text-xs text-text-muted">Asked at</dt>
           <dd className="m-0 text-sm">
             <Timestamp value={callout.received_at} format="time" />
           </dd>

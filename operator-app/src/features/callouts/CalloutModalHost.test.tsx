@@ -35,7 +35,8 @@ describe('CalloutModalHost', () => {
 
   it('shows the request with the key fingerprint as hero data', async () => {
     const { dialog, stop } = await openModal();
-    expect(within(dialog).getByText('New SDK client wants to connect')).toBeInTheDocument();
+    expect(within(dialog).getByText('An app wants to connect')).toBeInTheDocument();
+    expect(dialog).toHaveTextContent('It still needs a wallet and a spending rule');
     expect(within(dialog).getByText('Trading bot')).toBeInTheDocument();
     expect(within(dialog).getByText('1.2.3')).toBeInTheDocument();
     expect(within(dialog).getByText(/^A1A1 A1A1/)).toBeInTheDocument();

@@ -7,9 +7,8 @@ import { Badge, Button, StatusPill } from '@/components/ui';
 import { formatInteger, formatPerWindow } from '@/lib/format';
 
 import { ETH_DECIMALS, GWEI_DECIMALS } from './grantForm';
-import { findToken, type GrantTiming, grantTiming } from './model';
+import { findToken, grantSentence, type GrantTiming, grantTiming } from './model';
 
-export const GRANT_KIND_LABEL = { EtherTransfer: 'Ether transfer', TokenTransfer: 'Token transfer' } as const;
 
 function Detail({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -75,7 +74,7 @@ function Specific({ grant, tokens }: { grant: EvmGrant_Serialize; tokens: readon
               ))}
             </ul>
           </Detail>
-          <Detail label="Volume limit">
+          <Detail label="Amount limit">
             <Limit limit={specific.limit} decimals={ETH_DECIMALS} symbol="ETH" />
           </Detail>
         </>
@@ -104,9 +103,9 @@ function Specific({ grant, tokens }: { grant: EvmGrant_Serialize; tokens: readon
               <Address value={specific.target} noun="recipient address" />
             )}
           </Detail>
-          <Detail label={token === undefined ? 'Volume limits (base units)' : 'Volume limits'}>
+          <Detail label={token === undefined ? 'Amount limits (base units)' : 'Amount limits'}>
             {specific.volume_limits.length === 0 ? (
-              <WarningLabel>No volume limit</WarningLabel>
+              <WarningLabel>No amount limit</WarningLabel>
             ) : (
               <ul className="m-0 flex list-none flex-col gap-1 p-0">
                 {specific.volume_limits.map((l, i) => (
@@ -129,25 +128,34 @@ function Specific({ grant, tokens }: { grant: EvmGrant_Serialize; tokens: readon
 
 export interface GrantCardProps {
   grant: EvmGrant_Serialize;
+  /** The app the rule belongs to, for the title sentence (undefined when no longer listed). */
+  appName?: string | undefined;
   tokens: readonly KnownToken[] | undefined;
   now: Date;
 }
 
-/** One grant: type, chain, validity, every limit; delete shown but disabled (the server does not implement it). */
-export function GrantCard({ grant, tokens, now }: GrantCardProps) {
+/**
+ * One spending rule: a sentence ("Payments bot may send ETH, up to 1 ETH per
+ * day"), then chain, validity and every limit; delete shown but disabled
+ * (the server does not implement it).
+ */
+export function GrantCard({ grant, appName, tokens, now }: GrantCardProps) {
   const { shared } = grant;
   const timing = grantTiming(shared, now);
+  const sentence = grantSentence(grant, appName, tokens);
   const deleteHintId = `grant-${grant.id}-delete-hint`;
+  const titleId = `grant-${grant.id}-title`;
   return (
-    <article
-      aria-label={`${GRANT_KIND_LABEL[grant.specific.type]} grant #${grant.id}`}
-      className="flex flex-col gap-4 rounded-md border border-border bg-surface p-4 @container/grant"
-    >
-      <header className="flex flex-wrap items-center gap-2">
-        <Badge>{GRANT_KIND_LABEL[grant.specific.type]}</Badge>
-        <span className="data text-sm text-text-muted">#{grant.id}</span>
-        <ChainId id={shared.chain_id} className="text-sm" />
-        <TimingPill timing={timing} />
+    <article aria-labelledby={titleId} className="flex flex-col gap-4 rounded-md border border-border bg-surface p-4 @container/grant">
+      <header className="flex flex-col gap-2">
+        <h3 id={titleId} className="m-0 text-md font-semibold leading-snug">
+          {sentence.subject} <span className="font-normal text-text-secondary">— {sentence.limit}</span>
+        </h3>
+        <div className="flex flex-wrap items-center gap-2">
+          <ChainId id={shared.chain_id} className="text-sm" />
+          <span className="data text-sm text-text-muted">Rule #{grant.id}</span>
+          <TimingPill timing={timing} />
+        </div>
       </header>
 
       <dl className="m-0 grid grid-cols-1 gap-4 @lg/grant:grid-cols-2 @3xl/grant:grid-cols-4">
@@ -194,7 +202,7 @@ export function GrantCard({ grant, tokens, now }: GrantCardProps) {
           Not supported by this server yet
         </span>
         <Button variant="destructive" disabled icon={<Trash2 aria-hidden />} aria-describedby={deleteHintId}>
-          Delete grant
+          Delete rule
         </Button>
       </footer>
     </article>

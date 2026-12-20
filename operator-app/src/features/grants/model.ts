@@ -1,4 +1,5 @@
 import type {
+  EvmGrant_Serialize,
   EvmWallet,
   KnownToken,
   SdkClient_Serialize,
@@ -6,7 +7,9 @@ import type {
   WalletAccessEntry,
 } from '@/bindings';
 
-import type { TokenDecimals } from './grantForm';
+import { formatAmount, formatPerWindow } from '@/lib/format';
+
+import { ETH_DECIMALS, type TokenDecimals } from './grantForm';
 
 /** A grant ending within this window is flagged as expiring. */
 export const EXPIRING_SOON_MS = 7 * 24 * 60 * 60 * 1000;
@@ -68,4 +71,45 @@ export function resolveAccesses(
       { access, wallet: walletById.get(access.wallet_id), client: clientById.get(access.sdk_client_id) },
     ]),
   );
+}
+
+/** A spending rule read as a sentence: "Payments bot may send ETH" + "up to 1.5 ETH per day". */
+export interface GrantSentence {
+  subject: string;
+  limit: string;
+}
+
+function upTo(maxVolume: string, decimals: number, symbol: string, windowSecs: string): string {
+  const { text } = formatAmount(maxVolume, decimals, { maxFractionDigits: decimals });
+  return `up to ${text} ${symbol} ${formatPerWindow(windowSecs)}`;
+}
+
+/**
+ * The rule in words, for its card's title. `appName` is the app the rule
+ * belongs to (undefined when it is no longer listed). Unknown tokens are
+ * named "a token" with limits in base units; the card shows the contract.
+ */
+export function grantSentence(
+  grant: EvmGrant_Serialize,
+  appName: string | undefined,
+  tokens: readonly KnownToken[] | undefined,
+): GrantSentence {
+  const who = appName ?? 'This app';
+  const { specific } = grant;
+  switch (specific.type) {
+    case 'EtherTransfer':
+      return {
+        subject: `${who} may send ETH`,
+        limit: upTo(specific.limit.max_volume, ETH_DECIMALS, 'ETH', specific.limit.window_secs),
+      };
+    case 'TokenTransfer': {
+      const token = findToken(tokens, grant.shared.chain_id, specific.token_contract);
+      const symbol = token?.symbol ?? 'base units';
+      const limits = specific.volume_limits.map((l) => upTo(l.max_volume, token?.decimals ?? 0, symbol, l.window_secs));
+      return {
+        subject: `${who} may send ${token === undefined ? 'a token' : token.symbol}`,
+        limit: limits.length === 0 ? 'with no amount limit' : limits.join(' and '),
+      };
+    }
+  }
 }

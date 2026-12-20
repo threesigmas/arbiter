@@ -4,11 +4,12 @@ import { useMemo, useState } from 'react';
 
 import type { EvmGrant_Serialize, WalletAccessId } from '@/bindings';
 import { Address } from '@/components/data';
+import { ScreenBar } from '@/components/shell/ScreenBar';
 import { Button, Card, EmptyState, ErrorState, Field, Select, type SelectOption, Skeleton, useStateChanged } from '@/components/ui';
 import { useSdkClients, useWalletAccess } from '@/features/clients/queries';
 import { describeError } from '@/features/session/errors';
 import { useEvmWallets } from '@/features/wallets/queries';
-import { linkClasses, PageHeader } from '@/features/wallets/ui';
+import { linkClasses } from '@/features/wallets/ui';
 import { cn } from '@/lib/cn';
 import { truncateAddress } from '@/lib/format';
 import { useListMotion } from '@/lib/listMotion';
@@ -21,23 +22,24 @@ import { useEvmGrants, useKnownTokens } from './queries';
 const ALL = 'all';
 
 export interface GrantsPageProps {
-  /** Show only grants of this wallet access (typed `?walletAccessId=` search param). */
+  /** Show only the rules of one app's use of one wallet (typed `?walletAccessId=` search param). */
   walletAccessId?: WalletAccessId | undefined;
   /** Reference time for expiry flags (tests). Default: mount time. */
   now?: Date;
 }
 
+/** "Payments bot · 0x5290…9EE7": an app and one wallet it can use. */
 function accessLabel(resolved: ResolvedAccess | undefined, accessId: number): string {
-  const client = resolved?.client?.info.name ?? `Client #${resolved?.access.sdk_client_id ?? '?'}`;
+  const client = resolved?.client?.info.name ?? `App #${resolved?.access.sdk_client_id ?? '?'}`;
   const wallet = resolved?.wallet === undefined ? `wallet #${resolved?.access.wallet_id ?? '?'}` : truncateAddress(resolved.wallet.address);
-  return resolved === undefined ? `Wallet access #${accessId}` : `${client} · ${wallet}`;
+  return resolved === undefined ? `Unknown app and wallet (#${accessId})` : `${client} · ${wallet}`;
 }
 
 function GroupHeading({ accessId, resolved }: { accessId: number; resolved: ResolvedAccess | undefined }) {
   if (resolved === undefined) {
     return (
       <h2 className="m-0 text-md font-semibold">
-        Wallet access <span className="data">#{accessId}</span>{' '}
+        Unknown app and wallet <span className="data">#{accessId}</span>{' '}
         <span className="text-sm font-normal text-text-muted">(no longer listed)</span>
       </h2>
     );
@@ -46,9 +48,10 @@ function GroupHeading({ accessId, resolved }: { accessId: number; resolved: Reso
   return (
     <h2 className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-md font-semibold">
       <Link to="/clients/$clientId" params={{ clientId: access.sdk_client_id }} className={linkClasses}>
-        {client?.info.name ?? `Client #${access.sdk_client_id}`}
+        {client?.info.name ?? `App #${access.sdk_client_id}`}
       </Link>
       <span className="inline-flex items-center gap-2 text-sm font-normal text-text-secondary">
+        using
         {wallet === undefined ? (
           <span className="data">Wallet #{access.wallet_id}</span>
         ) : (
@@ -90,13 +93,13 @@ export function GrantsPage({ walletAccessId, now: nowProp }: GrantsPageProps) {
   }, [grants.data, walletAccessId, resolved]);
 
   const filterOptions: SelectOption[] = [
-    { value: ALL, label: 'All wallet accesses' },
+    { value: ALL, label: 'All apps and wallets' },
     ...[...resolved.entries()]
       .map(([id, r]) => ({ value: String(id), label: accessLabel(r, id) }))
       .sort((a, b) => a.label.localeCompare(b.label)),
   ];
   if (walletAccessId !== undefined && !resolved.has(walletAccessId)) {
-    filterOptions.push({ value: String(walletAccessId), label: `Wallet access #${walletAccessId}` });
+    filterOptions.push({ value: String(walletAccessId), label: `Unknown app and wallet (#${walletAccessId})` });
   }
 
   const setFilter = (value: string) => {
@@ -109,22 +112,18 @@ export function GrantsPage({ walletAccessId, now: nowProp }: GrantsPageProps) {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Grants"
-        description="What each SDK client may sign with each wallet. Requests outside every grant are rejected."
+      <ScreenBar
+        title="Spending rules"
         action={
           <Button variant="primary" asChild>
-            <Link
-              to="/grants/new"
-              search={walletAccessId === undefined ? {} : { walletAccessId }}
-            >
+            <Link to="/grants/new" search={walletAccessId === undefined ? {} : { walletAccessId }}>
               <Plus aria-hidden />
-              New grant
+              New rule
             </Link>
           </Button>
         }
       />
-      <Field label="Wallet access" className="max-w-[420px]">
+      <Field label="Show rules for" className="max-w-[420px]">
         <Select
           options={filterOptions}
           value={walletAccessId === undefined ? ALL : String(walletAccessId)}
@@ -180,7 +179,7 @@ function GrantsBody({ grants, groups, resolved, tokens, now, filtered, onShowAll
       <Card padding="none" className={enter}>
         <ErrorState
           size="compact"
-          title="Couldn’t load grants"
+          title="Couldn’t load spending rules"
           message={describeError(grants.error).message}
           onRetry={() => void grants.refetch()}
           retrying={grants.isFetching}
@@ -191,7 +190,7 @@ function GrantsBody({ grants, groups, resolved, tokens, now, filtered, onShowAll
   if (mode === 'loading') {
     return (
       <div aria-busy className="sg-loader-in flex flex-col gap-3">
-        <span className="sr-only">Loading grants</span>
+        <span className="sr-only">Loading spending rules</span>
         {[0, 1].map((i) => (
           <div key={i} className="flex flex-col gap-3 rounded-md border border-border bg-surface p-4">
             <Skeleton text className="w-1/3" />
@@ -208,19 +207,19 @@ function GrantsBody({ grants, groups, resolved, tokens, now, filtered, onShowAll
         {filtered ? (
           <EmptyState
             icon={<ShieldCheck aria-hidden />}
-            title="No grants for this wallet access"
-            description="Signing requests from this client for this wallet are rejected."
+            title="No rules for this app and wallet"
+            description="Until you add one, this app can’t send anything from this wallet."
             action={
               <Button variant="secondary" onClick={onShowAll}>
-                Show all grants
+                Show all rules
               </Button>
             }
           />
         ) : (
           <EmptyState
             icon={<ShieldCheck aria-hidden />}
-            title="No grants yet"
-            description="Without a grant, signing requests are rejected."
+            title="No spending rules yet"
+            description="Without a rule, apps can’t send anything."
           />
         )}
       </Card>
@@ -232,7 +231,7 @@ function GrantsBody({ grants, groups, resolved, tokens, now, filtered, onShowAll
         <section key={id} aria-label={group.label} style={style} className={cn('flex flex-col gap-3', motion)}>
           <GroupHeading accessId={group.accessId} resolved={resolved.get(group.accessId)} />
           {group.grants.map((g) => (
-            <GrantCard key={g.id} grant={g} tokens={tokens} now={now} />
+            <GrantCard key={g.id} grant={g} appName={resolved.get(group.accessId)?.client?.info.name} tokens={tokens} now={now} />
           ))}
         </section>
       ))}

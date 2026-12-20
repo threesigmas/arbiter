@@ -10,7 +10,7 @@ import { WalletsPage } from './WalletsPage';
 
 vi.mock('@/bindings', async () => (await import('./testing')).bindingsMock());
 
-const table = () => screen.getByRole('table', { name: 'EVM wallets' });
+const table = () => screen.getByRole('table', { name: 'Wallets' });
 
 describe('WalletsPage', () => {
   beforeEach(() => {
@@ -19,11 +19,11 @@ describe('WalletsPage', () => {
     vi.mocked(commands.sdkClientsList).mockImplementation(() => ok(CLIENTS));
   });
 
-  it('lists wallets with full addresses and the clients that can use them', async () => {
+  it('lists wallets with full addresses, the apps that use them and their rule count', async () => {
     vi.mocked(commands.evmWalletsList).mockImplementation(() => ok(WALLETS));
     await renderPage('/wallets', <WalletsPage />);
 
-    await within(await screen.findByRole('table', { name: 'EVM wallets' })).findByText('#1');
+    await within(await screen.findByRole('table', { name: 'Wallets' })).findByText('#1');
     const rows = within(table()).getAllByRole('row');
     expect(rows).toHaveLength(4);
     const first = rows[1];
@@ -33,6 +33,7 @@ describe('WalletsPage', () => {
     expect(within(first).getByText('#1')).toBeInTheDocument();
     expect(await within(first).findByRole('link', { name: 'Payments bot' })).toHaveAttribute('href', '/clients/7');
     expect(within(table()).getAllByRole('row')[3]).toHaveTextContent('Treasury sweeper');
+    expect(within(table()).getByRole('columnheader', { name: 'Used by' })).toBeInTheDocument();
   });
 
   it('shows skeleton rows while loading', async () => {
@@ -47,7 +48,7 @@ describe('WalletsPage', () => {
     vi.mocked(commands.evmWalletsList).mockImplementation(() => ok([]));
     await renderPage('/wallets', <WalletsPage />);
     expect(await screen.findByText('No wallets yet')).toBeInTheDocument();
-    expect(screen.getByText('A new wallet’s key is generated and kept inside the vault.')).toBeInTheDocument();
+    expect(screen.getByText('A new wallet’s key is created inside the vault and never leaves it.')).toBeInTheDocument();
   });
 
   it('shows an error with retry', async () => {
@@ -61,7 +62,7 @@ describe('WalletsPage', () => {
     expect(alert).toHaveTextContent('Couldn’t load wallets');
     expect(alert).toHaveTextContent('Check the connection and try again.');
     await user.click(within(alert).getByRole('button', { name: 'Try again' }));
-    expect(await screen.findByRole('table', { name: 'EVM wallets' })).toBeInTheDocument();
+    expect(await screen.findByRole('table', { name: 'Wallets' })).toBeInTheDocument();
     expect(commands.evmWalletsList).toHaveBeenCalledTimes(2);
   });
 
@@ -77,7 +78,7 @@ describe('WalletsPage', () => {
     );
     const user = userEvent.setup();
     const { queryClient } = await renderPage('/wallets', <WalletsPage />);
-    await screen.findByRole('table', { name: 'EVM wallets' });
+    await screen.findByRole('table', { name: 'Wallets' });
 
     // The server answers with the new list on the follow-up refetch.
     vi.mocked(commands.evmWalletsList).mockImplementation(() => ok([...WALLETS, created]));
@@ -99,9 +100,9 @@ describe('WalletsPage', () => {
     );
     const user = userEvent.setup();
     await renderPage('/wallets', <WalletsPage />);
-    await screen.findByRole('table', { name: 'EVM wallets' });
+    await screen.findByRole('table', { name: 'Wallets' });
     await user.click(screen.getByRole('button', { name: 'New wallet' }));
-    expect(await screen.findByText('The vault was sealed')).toBeInTheDocument();
+    expect(await screen.findByText('The vault was locked')).toBeInTheDocument();
     expect(within(table()).getAllByRole('row')).toHaveLength(4);
     expect(commands.evmWalletCreate).toHaveBeenCalledOnce();
   });

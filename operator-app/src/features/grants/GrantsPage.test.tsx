@@ -32,63 +32,63 @@ describe('GrantsPage', () => {
     vi.mocked(commands.evmGrantsList).mockImplementation(() => ok([ETHER_GRANT, TOKEN_GRANT, UNKNOWN_TOKEN_GRANT]));
   });
 
-  it('renders an ether grant with its recipient, limits and gas cap', async () => {
+  it('renders an ETH rule as a sentence, with its recipient, limits and gas cap', async () => {
     await renderPage('/grants', <GrantsPage now={NOW} />);
-    const grant = await screen.findByRole('article', { name: 'Ether transfer grant #21' });
+    const grant = await screen.findByRole('article', { name: 'Payments bot may send ETH — up to 1.5 ETH per day' });
     expect(grant).toHaveTextContent('Ethereum');
     expect(within(grant).getByText('0x1111…1111')).toBeInTheDocument();
     expect(grant).toHaveTextContent(/≤1\.5 ETHper day/);
     expect(grant).toHaveTextContent(/≤ 10 txper hour/);
     expect(grant).toHaveTextContent(/≤100 gwei/);
     expect(grant).toHaveTextContent('No time limit');
-    // Grouped under its client and wallet.
+    // Grouped under its app and wallet.
     const group = screen.getByRole('region', { name: 'Payments bot · 0x5290…9EE7' });
-    expect(within(group).getByRole('article', { name: 'Ether transfer grant #21' })).toBeInTheDocument();
+    expect(within(group).getByRole('article', { name: 'Payments bot may send ETH — up to 1.5 ETH per day' })).toBeInTheDocument();
   });
 
-  it('renders a token grant with the registry symbol and flags it as expiring', async () => {
+  it('renders a token rule with the known symbol and flags it as expiring', async () => {
     await renderPage('/grants', <GrantsPage now={NOW} />);
-    const grant = await screen.findByRole('article', { name: 'Token transfer grant #22' });
+    const grant = await screen.findByRole('article', { name: 'Treasury sweeper may send USDC — up to 2,500 USDC per 7 days' });
     expect(await within(grant).findByText('USD Coin')).toBeInTheDocument();
     expect(grant).toHaveTextContent(/≤2,500 USDCper 7 days/);
     expect(within(grant).getByText('Any recipient')).toBeInTheDocument();
     expect(within(grant).getByText('Expires soon')).toBeInTheDocument();
   });
 
-  it('falls back to raw base units for a token Arbiter does not know, and flags expired grants', async () => {
+  it('falls back to raw base units for a token Arbiter does not know, and flags expired rules', async () => {
     await renderPage('/grants', <GrantsPage now={NOW} />);
-    const grant = await screen.findByRole('article', { name: 'Token transfer grant #23' });
+    const grant = await screen.findByRole('article', { name: 'Treasury sweeper may send a token — up to 123,456,789 base units per hour' });
     expect(await within(grant).findByText('Unknown token')).toBeInTheDocument();
-    expect(within(grant).getByText('Volume limits (base units)')).toBeInTheDocument();
+    expect(within(grant).getByText('Amount limits (base units)')).toBeInTheDocument();
     expect(grant).toHaveTextContent(/≤123,456,789 base unitsper hour/);
     expect(within(grant).getByText('Expired')).toBeInTheDocument();
   });
 
   it('shows delete as disabled with the reason', async () => {
     await renderPage('/grants', <GrantsPage now={NOW} />);
-    const grant = await screen.findByRole('article', { name: 'Ether transfer grant #21' });
-    const button = within(grant).getByRole('button', { name: 'Delete grant' });
+    const grant = await screen.findByRole('article', { name: 'Payments bot may send ETH — up to 1.5 ETH per day' });
+    const button = within(grant).getByRole('button', { name: 'Delete rule' });
     expect(button).toBeDisabled();
     expect(button).toHaveAccessibleDescription('Not supported by this server yet');
   });
 
-  it('filters by wallet access from the search param', async () => {
+  it('filters to one app and wallet from the search param', async () => {
     await renderPage('/grants', <GrantsPage walletAccessId={13} now={NOW} />, '/grants?walletAccessId=13');
-    expect(await screen.findByRole('article', { name: 'Token transfer grant #22' })).toBeInTheDocument();
-    expect(screen.queryByRole('article', { name: 'Ether transfer grant #21' })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'New grant' })).toHaveAttribute('href', '/grants/new?walletAccessId=13');
+    expect(await screen.findByRole('article', { name: 'Treasury sweeper may send USDC — up to 2,500 USDC per 7 days' })).toBeInTheDocument();
+    expect(screen.queryByRole('article', { name: 'Payments bot may send ETH — up to 1.5 ETH per day' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'New rule' })).toHaveAttribute('href', '/grants/new?walletAccessId=13');
   });
 
   it('shows the empty state and an error with retry', async () => {
     vi.mocked(commands.evmGrantsList).mockImplementation(() => ok([]));
     const first = await renderPage('/grants', <GrantsPage now={NOW} />);
-    expect(await screen.findByText('No grants yet')).toBeInTheDocument();
+    expect(await screen.findByText('No spending rules yet')).toBeInTheDocument();
     first.unmount();
 
     vi.mocked(commands.evmGrantsList).mockImplementation(() => fail({ type: 'NotConnected' }));
     await renderPage('/grants', <GrantsPage now={NOW} />);
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('Couldn’t load grants');
+    expect(alert).toHaveTextContent('Couldn’t load spending rules');
     expect(within(alert).getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 });

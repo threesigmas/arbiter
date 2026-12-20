@@ -39,7 +39,7 @@ export function connectView(state: ConnectionState_Serialize): ConnectView {
     case 'Authenticating':
       return {
         kind: 'progress',
-        line: state.with_bootstrap_token ? 'Registering with bootstrap token' : 'Proving operator key',
+        line: state.with_bootstrap_token ? 'Registering this device with the server' : 'Signing in with your operator key',
         server: state.server,
       };
     case 'Disconnected':
@@ -161,7 +161,7 @@ export function ConnectPage() {
               <dd className="data m-0">{endpointLabel(endpoint)}</dd>
             </div>
             <div className="flex flex-col gap-1">
-              <dt className="text-xs text-text-muted">Pinned CA fingerprint</dt>
+              <dt className="text-xs text-text-muted">Certificate fingerprint</dt>
               <dd className="m-0">
                 <Fingerprint value={endpoint.ca_fingerprint} />
               </dd>
@@ -173,7 +173,7 @@ export function ConnectPage() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <ForgetServerButton />
         <Link to="/about" className={linkClass}>
-          About
+          Settings
         </Link>
       </div>
     </PageFrame>

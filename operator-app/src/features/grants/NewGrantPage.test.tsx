@@ -19,7 +19,7 @@ async function renderForm(prefill: NewGrantPageProps['prefill'] = { walletAccess
   return { user, ...view };
 }
 
-const createButton = () => screen.getByRole('button', { name: 'Create grant' });
+const createButton = () => screen.getByRole('button', { name: 'Create rule' });
 
 describe('NewGrantPage', () => {
   beforeEach(() => {
@@ -36,11 +36,11 @@ describe('NewGrantPage', () => {
     await renderPage('/grants/new', <NewGrantPage />);
     await user.clear(await screen.findByLabelText(/Chain ID/));
     await user.type(screen.getByLabelText('Recipient 1'), '0x12');
-    await user.type(screen.getByLabelText(/Volume limit/), '1.0000000000000000001');
+    await user.type(screen.getByLabelText(/Amount limit/), '1.0000000000000000001');
     await user.type(screen.getByLabelText('Transactions'), '5');
     await user.click(createButton());
 
-    expect(await screen.findByText('Choose the wallet this grant is for.')).toBeInTheDocument();
+    expect(await screen.findByText('Choose the wallet this rule is for.')).toBeInTheDocument();
     expect(screen.getByText('Enter a chain ID.')).toBeInTheDocument();
     expect(screen.getByText('Enter 0x followed by 40 hex digits.')).toBeInTheDocument();
     expect(screen.getByText('Enter a number in ETH with at most 18 decimal places.')).toBeInTheDocument();
@@ -61,9 +61,9 @@ describe('NewGrantPage', () => {
     await user.type(screen.getByLabelText('Recipient 1'), RECIPIENT);
     await user.click(screen.getByRole('button', { name: 'Add recipient' }));
     await user.type(screen.getByLabelText('Recipient 2'), '0xABCDEFabcdef0000000000000000000000000001');
-    await user.type(screen.getByLabelText(/Volume limit/), '123456789.123456789');
-    await user.clear(screen.getByLabelText('Volume window'));
-    await user.type(screen.getByLabelText('Volume window'), '2');
+    await user.type(screen.getByLabelText(/Amount limit/), '123456789.123456789');
+    await user.clear(screen.getByLabelText('Amount window'));
+    await user.type(screen.getByLabelText('Amount window'), '2');
 
     // The summary restates the exact base units.
     expect(screen.getByText('= 123456789123456789000000000 wei')).toBeInTheDocument();
@@ -89,7 +89,7 @@ describe('NewGrantPage', () => {
         limit: { max_volume: '123456789123456789000000000', window_secs: '172800' },
       },
     });
-    expect(await screen.findByText('Grant #31 created')).toBeInTheDocument();
+    expect(await screen.findByText('Spending rule #31 created')).toBeInTheDocument();
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/grants');
     });
@@ -99,15 +99,15 @@ describe('NewGrantPage', () => {
     vi.mocked(commands.evmGrantCreate).mockImplementation(() => ok(32));
     const { user } = await renderForm({ walletAccessId: 12 });
 
-    await user.click(screen.getByRole('radio', { name: /Token transfer/ }));
-    await user.click(screen.getByRole('combobox', { name: 'Token from Arbiter’s registry' }));
+    await user.click(screen.getByRole('radio', { name: /A token/ }));
+    await user.click(screen.getByRole('combobox', { name: 'Known tokens' }));
     await user.click(await screen.findByRole('option', { name: /DAI · Dai Stablecoin/ }));
     expect(screen.getByLabelText(/Token contract/)).toHaveValue(DAI.contract);
     expect(screen.getByLabelText('Recipient')).toHaveAccessibleDescription('Any recipient');
 
     // 18 decimals, far beyond 2^53 base units.
     await user.type(screen.getByLabelText('Limit 1 amount'), '9007199254.740993123456789012');
-    await user.click(screen.getByRole('button', { name: 'Add volume limit' }));
+    await user.click(screen.getByRole('button', { name: 'Add amount limit' }));
     await user.type(screen.getByLabelText('Limit 2 amount'), '5');
     await user.clear(screen.getByLabelText('Limit 2 window'));
     await user.type(screen.getByLabelText('Limit 2 window'), '7');
@@ -140,22 +140,22 @@ describe('NewGrantPage', () => {
 
   it('warns about a contract that is not in the registry and takes limits in base units', async () => {
     const { user } = await renderForm();
-    await user.click(screen.getByRole('radio', { name: /Token transfer/ }));
+    await user.click(screen.getByRole('radio', { name: /A token/ }));
     await user.type(screen.getByLabelText(/Token contract/), '0x9999999999999999999999999999999999999999');
     expect(await screen.findByText('Unknown contract')).toBeInTheDocument();
-    expect(screen.getByText(/Transfers of this token will be rejected/)).toBeInTheDocument();
+    expect(screen.getByText(/transfers of it will be refused/)).toBeInTheDocument();
     expect(screen.getByText('(in base units)')).toBeInTheDocument();
   });
 
   it('blocks token amounts and submit until the token registry has loaded', async () => {
     vi.mocked(commands.evmKnownTokens).mockImplementation(() => new Promise(() => undefined));
     const { user } = await renderForm({ walletAccessId: 12 });
-    await user.click(screen.getByRole('radio', { name: /Token transfer/ }));
+    await user.click(screen.getByRole('radio', { name: /A token/ }));
     await user.type(screen.getByLabelText(/Token contract/), DAI.contract);
 
-    expect(screen.getByText(/Loading Arbiter’s token registry/)).toBeInTheDocument();
+    expect(screen.getByText(/Loading Arbiter’s list of known tokens/)).toBeInTheDocument();
     expect(screen.getByLabelText('Limit 1 amount')).toBeDisabled();
-    expect(screen.getByText('(waiting for the token registry)')).toBeInTheDocument();
+    expect(screen.getByText('(waiting for the list of known tokens)')).toBeInTheDocument();
     // No "Unknown contract" verdict before the registry is known.
     expect(screen.queryByText('Unknown contract')).not.toBeInTheDocument();
     expect(createButton()).toBeDisabled();
@@ -169,14 +169,14 @@ describe('NewGrantPage', () => {
     });
     vi.mocked(commands.evmGrantCreate).mockImplementation(() => ok(33));
     const { user } = await renderForm({ walletAccessId: 12 });
-    await user.click(screen.getByRole('radio', { name: /Token transfer/ }));
+    await user.click(screen.getByRole('radio', { name: /A token/ }));
     await user.type(screen.getByLabelText(/Token contract/), DAI.contract);
 
-    expect(await screen.findByText('Couldn’t load Arbiter’s token registry')).toBeInTheDocument();
+    expect(await screen.findByText('Couldn’t load Arbiter’s list of known tokens')).toBeInTheDocument();
     expect(screen.getByLabelText('Limit 1 amount')).toBeDisabled();
     expect(createButton()).toBeDisabled();
 
-    await user.click(screen.getByRole('checkbox', { name: /Enter volume limits in raw base units/ }));
+    await user.click(screen.getByRole('checkbox', { name: /Enter amount limits in raw base units/ }));
     expect(screen.getByText('Limits in raw base units')).toBeInTheDocument();
     expect(screen.getByText('(in base units)')).toBeInTheDocument();
     await user.type(screen.getByLabelText('Limit 1 amount'), '5');
@@ -200,7 +200,7 @@ describe('NewGrantPage', () => {
       return calls === 1 ? fail({ type: 'Internal', message: 'registry broken' }) : ok(TOKENS);
     });
     const { user } = await renderForm({ walletAccessId: 12 });
-    await user.click(screen.getByRole('radio', { name: /Token transfer/ }));
+    await user.click(screen.getByRole('radio', { name: /A token/ }));
     await user.type(screen.getByLabelText(/Token contract/), DAI.contract);
     await user.click(await screen.findByRole('button', { name: 'Retry' }));
 
@@ -218,7 +218,7 @@ describe('NewGrantPage', () => {
     );
     const { user } = await renderForm();
     await user.type(screen.getByLabelText('Recipient 1'), '0xABCDEFabcdef0000000000000000000000000001');
-    await user.type(screen.getByLabelText(/Volume limit/), '1');
+    await user.type(screen.getByLabelText(/Amount limit/), '1');
     await user.click(createButton());
 
     expect(await screen.findByText('Rejected by Arbiter: has an invalid EIP-55 checksum.')).toBeInTheDocument();

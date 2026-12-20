@@ -156,7 +156,7 @@ export function FormsSection() {
             <Input disabled defaultValue="Locked" />
           </Field>
           <Field label="Read-only">
-            <Input readOnly defaultValue="Assigned by the daemon" />
+            <Input readOnly defaultValue="Assigned by the server" />
           </Field>
           <Field label="Focus (forced)">
             <Input defaultValue="Focused" className="border-accent shadow-[0_0_0_3px_var(--accent-tint)]" />

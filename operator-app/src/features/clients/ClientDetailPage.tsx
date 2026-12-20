@@ -1,9 +1,10 @@
 import { Link } from '@tanstack/react-router';
-import { ArrowLeft, CircleMinus, KeyRound, Plus, TriangleAlert, UserX, Wallet } from 'lucide-react';
+import { CircleMinus, KeyRound, Plus, TriangleAlert, UserX, Wallet } from 'lucide-react';
 import { type ReactNode, useMemo, useState } from 'react';
 
 import type { EvmWallet, SdkClient_Serialize, SdkClientId, WalletAccessEntry } from '@/bindings';
 import { Address, Fingerprint, Timestamp } from '@/components/data';
+import { BackArrow, backLinkClasses, ScreenBar } from '@/components/shell/ScreenBar';
 import {
   Badge,
   Button,
@@ -41,12 +42,8 @@ interface AccessRow {
 
 function BackLink() {
   return (
-    <Link
-      to="/clients"
-      className="sg-pressable inline-flex min-h-touch items-center gap-2 self-start rounded-sm text-sm text-text-secondary hover:text-text focus-visible:focus-ring"
-    >
-      <ArrowLeft aria-hidden className="size-4" />
-      SDK clients
+    <Link to="/clients" aria-label="Back to apps" className={backLinkClasses}>
+      <BackArrow />
     </Link>
   );
 }
@@ -66,14 +63,14 @@ function ClientHeader({ client }: { client: SdkClient_Serialize }) {
     <Card className="flex flex-col gap-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-1">
-          <h1 className="m-0 text-2xl font-semibold break-words">{info.name}</h1>
+          <h2 className="m-0 text-xl font-semibold break-words">{info.name}</h2>
           {info.description !== null && info.description !== '' && (
             <p className="m-0 max-w-[64ch] text-sm text-text-secondary">{info.description}</p>
           )}
         </div>
         <div className="flex flex-col items-end gap-2">
           <Button variant="destructive" disabled icon={<UserX aria-hidden />} aria-describedby="revoke-client-hint">
-            Revoke client
+            Remove app
           </Button>
           <span id="revoke-client-hint">
             <Badge tone="warning" icon={<TriangleAlert aria-hidden />}>
@@ -83,7 +80,7 @@ function ClientHeader({ client }: { client: SdkClient_Serialize }) {
         </div>
       </div>
       <dl className="m-0 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Meta label="Client">
+        <Meta label="App">
           <span className="data">#{client.id}</span>
         </Meta>
         <Meta label="Version">
@@ -93,11 +90,11 @@ function ClientHeader({ client }: { client: SdkClient_Serialize }) {
             <span className="data">{info.version}</span>
           )}
         </Meta>
-        <Meta label="Registered">
+        <Meta label="Added">
           <Timestamp value={client.registered_at} />
         </Meta>
         <div className="sm:col-span-3">
-          <Meta label="Public key fingerprint (SHA-256, ML-DSA-87)">
+          <Meta label="Key fingerprint">
             <span className="flex items-start gap-2">
               <KeyRound aria-hidden className="mt-1 size-4 flex-none text-text-muted" />
               <Fingerprint value={client.public_key.fingerprint} full />
@@ -139,8 +136,8 @@ function RevokeAccessDialog({
       {shown !== null && (
         <DialogContent
           tone="destructive"
-          title="Revoke wallet access?"
-          description={`${clientName} will no longer be able to use ${walletText}. Grants for this wallet stop applying to it.`}
+          title="Stop this app using the wallet?"
+          description={`${clientName} will no longer be able to use ${walletText}. Its spending rules for this wallet stop applying.`}
           dismissible={!revoke.isPending}
           hideClose={revoke.isPending}
           footer={
@@ -158,14 +155,14 @@ function RevokeAccessDialog({
                 onClick={() => {
                   revoke.mutate([shown.access.id], {
                     onSuccess: () => {
-                      toast({ title: 'Wallet access revoked', description: walletText, tone: 'info' });
+                      toast({ title: `${clientName} can no longer use this wallet`, description: walletText, tone: 'info' });
                       revoke.reset();
                       onClose();
                     },
                   });
                 }}
               >
-                Revoke access
+                Stop using it
               </Button>
             </>
           }
@@ -212,7 +209,7 @@ function AddAccess({
       {
         onSuccess: () => {
           toast({
-            title: chosen.length === 1 ? 'Wallet access granted' : `Access granted to ${chosen.length} wallets`,
+            title: chosen.length === 1 ? 'Wallet added' : `${chosen.length} wallets added`,
             tone: 'positive',
           });
           setSelected(new Set());
@@ -228,7 +225,7 @@ function AddAccess({
         <Skeleton text className="w-1/2" />
       ) : available.length === 0 ? (
         <p className="m-0 text-sm text-text-muted">
-          This client can already use every wallet.{' '}
+          This app can already use every wallet.{' '}
           <Link to="/wallets" className={linkClasses}>
             Create a wallet
           </Link>{' '}
@@ -236,7 +233,7 @@ function AddAccess({
         </p>
       ) : (
         <>
-          <ul aria-label="Wallets this client can’t use yet" className="m-0 flex list-none flex-col p-0">
+          <ul aria-label="Wallets this app can’t use yet" className="m-0 flex list-none flex-col p-0">
             {available.map((w) => (
               <li key={w.id} className="flex items-center justify-between gap-3 border-b border-border last:border-b-0">
                 <Checkbox
@@ -270,7 +267,7 @@ function AddAccess({
               loading={grant.isPending}
               onClick={submit}
             >
-              Grant access
+              Add selected
             </Button>
           </div>
         </>
@@ -315,9 +312,9 @@ export function ClientDetailPage({ clientId }: ClientDetailPageProps) {
   if (clients.isError) {
     return (
       <div className="flex flex-col gap-4">
-        <BackLink />
+        <ScreenBar title="App" back={<BackLink />} />
         <ErrorState
-          title="Couldn’t load this client"
+          title="Couldn’t load this app"
           message={describeError(clients.error).message}
           onRetry={() => void clients.refetch()}
           retrying={clients.isFetching}
@@ -328,8 +325,8 @@ export function ClientDetailPage({ clientId }: ClientDetailPageProps) {
   if (loader || clients.isPending) {
     return (
       <div className="flex flex-col gap-4" aria-busy>
-        <BackLink />
-        <span className="sr-only">Loading client</span>
+        <ScreenBar title="App" back={<BackLink />} />
+        <span className="sr-only">Loading app</span>
         <Card className="sg-loader-in flex flex-col gap-4">
           <Skeleton className="h-6 w-1/3" />
           <Skeleton text className="w-2/3" />
@@ -341,10 +338,10 @@ export function ClientDetailPage({ clientId }: ClientDetailPageProps) {
   if (client === undefined) {
     return (
       <div className="flex flex-col gap-4">
-        <BackLink />
+        <ScreenBar title="App" back={<BackLink />} />
         <EmptyState
-          title="Client not found"
-          description="No SDK client has this id. It may have been removed, or the link is wrong."
+          title="App not found"
+          description="No app has this number. It may have been removed, or the link is wrong."
         />
       </div>
     );
@@ -364,35 +361,39 @@ export function ClientDetailPage({ clientId }: ClientDetailPageProps) {
     },
     {
       id: 'grants',
-      header: 'Grants',
+      header: 'Spending rules',
       cell: (r) => (
         <Link to="/grants" search={{ walletAccessId: r.access.id }} className={linkClasses}>
           {r.grantCount === undefined
-            ? 'Show grants'
+            ? 'Show rules'
             : r.grantCount === 0
-              ? 'No grants'
-              : `${formatInteger(r.grantCount)} ${r.grantCount === 1 ? 'grant' : 'grants'}`}
+              ? 'No rules yet'
+              : `${formatInteger(r.grantCount)} ${r.grantCount === 1 ? 'rule' : 'rules'}`}
         </Link>
       ),
     },
-    { id: 'id', header: 'Wallet id', numeric: true, width: '96px', cell: (r) => `#${r.access.wallet_id}` },
+    { id: 'id', header: 'Wallet', numeric: true, width: '96px', cell: (r) => `#${r.access.wallet_id}` },
   ];
 
   return (
     <div className={cn('flex flex-col gap-6', arrived && 'sg-content-in')}>
-      <BackLink />
-      <ClientHeader client={client} />
-
-      <Panel
-        title="Wallet access"
-        description="Wallets this client can use. Signing also needs a grant for the wallet."
-        actions={
+      <ScreenBar
+        title={client.info.name}
+        back={<BackLink />}
+        action={
           <Button variant="secondary" asChild>
             <Link to="/grants/new" search={{ clientId }}>
-              New grant for this client
+              <Plus aria-hidden />
+              New rule
             </Link>
           </Button>
         }
+      />
+      <ClientHeader client={client} />
+
+      <Panel
+        title="Wallets this app can use"
+        description="It can only send what a spending rule for the wallet allows."
       >
         <div className="flex flex-col gap-5">
           <DataList
@@ -404,7 +405,7 @@ export function ClientDetailPage({ clientId }: ClientDetailPageProps) {
             error={
               accesses.isError
                 ? {
-                    title: 'Couldn’t load wallet access',
+                    title: 'Couldn’t load this app’s wallets',
                     message: describeError(accesses.error).message,
                     onRetry: () => void accesses.refetch(),
                     retrying: accesses.isFetching,
@@ -414,20 +415,20 @@ export function ClientDetailPage({ clientId }: ClientDetailPageProps) {
             empty={
               <EmptyState
                 icon={<Wallet aria-hidden />}
-                title="No wallet access yet"
-                description="This client can’t sign with any wallet. Add wallets below."
+                title="No wallets yet"
+                description="This app can’t use any wallet. Add wallets below."
               />
             }
             actions={(r) => (
               <Button
                 variant="destructive"
                 icon={<CircleMinus aria-hidden />}
-                aria-label={`Revoke access to wallet #${r.access.wallet_id}`}
+                aria-label={`Stop using wallet #${r.access.wallet_id}`}
                 onClick={() => {
                   setRevoking(r);
                 }}
               >
-                Revoke
+                Remove
               </Button>
             )}
           />

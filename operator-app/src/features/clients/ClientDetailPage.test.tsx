@@ -35,7 +35,7 @@ describe('ClientDetailPage', () => {
     vi.mocked(commands.evmGrantsList).mockImplementation(() => ok([ETHER_GRANT, TOKEN_GRANT]));
   });
 
-  it('shows metadata, the full fingerprint and the wallets this client can use', async () => {
+  it('shows metadata, the full fingerprint and the wallets this app can use', async () => {
     await renderClient(7);
     expect(await screen.findByRole('heading', { level: 1, name: 'Payments bot' })).toBeInTheDocument();
     expect(screen.getByText('Pays invoices')).toBeInTheDocument();
@@ -46,60 +46,62 @@ describe('ClientDetailPage', () => {
     const table = await screen.findByRole('table', { name: 'Wallets Payments bot can use' });
     await within(table).findByText('#1');
     expect(within(table).getAllByRole('row')).toHaveLength(3);
-    // Grants link filtered by the wallet access.
-    expect(within(table).getByRole('link', { name: '1 grant' })).toHaveAttribute('href', '/grants?walletAccessId=11');
-    expect(within(table).getByRole('link', { name: 'No grants' })).toHaveAttribute('href', '/grants?walletAccessId=12');
-    expect(screen.getByRole('link', { name: 'New grant for this client' })).toHaveAttribute('href', '/grants/new?clientId=7');
+    // Rules link filtered to this app's use of the wallet.
+    expect(within(table).getByRole('link', { name: '1 rule' })).toHaveAttribute('href', '/grants?walletAccessId=11');
+    expect(within(table).getByRole('link', { name: 'No rules yet' })).toHaveAttribute('href', '/grants?walletAccessId=12');
+    expect(screen.getByRole('link', { name: 'New rule' })).toHaveAttribute('href', '/grants/new?clientId=7');
+    expect(screen.getByRole('link', { name: 'Back to apps' })).toHaveAttribute('href', '/clients');
+    expect(screen.getByRole('heading', { name: 'Wallets this app can use' })).toBeInTheDocument();
   });
 
-  it('presents revoke client as unsupported, disabled, with the reason', async () => {
+  it('presents removing the app as unsupported, disabled, with the reason', async () => {
     await renderClient(7);
-    const revoke = await screen.findByRole('button', { name: 'Revoke client' });
+    const revoke = await screen.findByRole('button', { name: 'Remove app' });
     expect(revoke).toBeDisabled();
     expect(revoke).toHaveAccessibleDescription('Not supported by this server yet');
     expect(commands.sdkClientRevoke).not.toHaveBeenCalled();
   });
 
-  it('grants access to the selected wallets with the right ids', async () => {
+  it('adds the selected wallets with the right ids', async () => {
     const fresh = [...ACCESSES, { id: 14, wallet_id: 3, sdk_client_id: 7 }];
     vi.mocked(commands.walletAccessGrant).mockImplementation(() => ok(fresh));
     const { user } = await renderClient(7);
 
-    const list = await screen.findByRole('list', { name: 'Wallets this client can’t use yet' });
-    const grant = screen.getByRole('button', { name: 'Grant access' });
+    const list = await screen.findByRole('list', { name: 'Wallets this app can’t use yet' });
+    const grant = screen.getByRole('button', { name: 'Add selected' });
     expect(grant).toBeDisabled();
     await user.click(within(list).getByRole('checkbox', { name: `Wallet #3 ${WALLETS[2]?.address ?? ''}` }));
     expect(screen.getByText('1 selected')).toBeInTheDocument();
     await user.click(grant);
 
     expect(commands.walletAccessGrant).toHaveBeenCalledWith([{ wallet_id: 3, sdk_client_id: 7 }]);
-    expect(await screen.findByText('Wallet access granted')).toBeInTheDocument();
-    // The returned list is the new truth: wallet 3 moves into the access table.
+    expect(await screen.findByText('Wallet added')).toBeInTheDocument();
+    // The returned list is the new truth: wallet 3 moves into the table.
     await waitFor(() => {
       expect(within(accessTable()).getAllByRole('row')).toHaveLength(4);
     });
-    expect(screen.getByText('This client can already use every wallet.', { exact: false })).toBeInTheDocument();
+    expect(screen.getByText('This app can already use every wallet.', { exact: false })).toBeInTheDocument();
   });
 
-  it('revokes one wallet access after confirmation, sending its access id', async () => {
+  it('stops the app using one wallet after confirmation, sending its link id', async () => {
     vi.mocked(commands.walletAccessRevoke).mockImplementation(() => ok(ACCESSES.filter((a) => a.id !== 12)));
     const { user } = await renderClient(7);
     await within(await screen.findByRole('table', { name: 'Wallets Payments bot can use' })).findByText('#2');
 
-    const [revokeTable] = screen.getAllByRole('button', { name: 'Revoke access to wallet #2' });
+    const [revokeTable] = screen.getAllByRole('button', { name: 'Stop using wallet #2' });
     if (revokeTable === undefined) throw new Error('no revoke button');
     await user.click(revokeTable);
 
-    const dialog = await screen.findByRole('dialog', { name: 'Revoke wallet access?' });
+    const dialog = await screen.findByRole('dialog', { name: 'Stop this app using the wallet?' });
     expect(dialog).toHaveTextContent('Payments bot will no longer be able to use 0x8617…070D.');
     expect(commands.walletAccessRevoke).not.toHaveBeenCalled();
-    await user.click(within(dialog).getByRole('button', { name: 'Revoke access' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Stop using it' }));
 
     expect(commands.walletAccessRevoke).toHaveBeenCalledWith([12]);
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
-    expect(await screen.findByText('Wallet access revoked')).toBeInTheDocument();
+    expect(await screen.findByText('Payments bot can no longer use this wallet')).toBeInTheDocument();
     await waitFor(() => {
       expect(within(accessTable()).getAllByRole('row')).toHaveLength(2);
     });
@@ -108,7 +110,7 @@ describe('ClientDetailPage', () => {
   it('cancelling the revoke dialog sends nothing', async () => {
     const { user } = await renderClient(7);
     await within(await screen.findByRole('table', { name: 'Wallets Payments bot can use' })).findByText('#2');
-    const [button] = screen.getAllByRole('button', { name: 'Revoke access to wallet #1' });
+    const [button] = screen.getAllByRole('button', { name: 'Stop using wallet #1' });
     if (button === undefined) throw new Error('no revoke button');
     await user.click(button);
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancel' }));
@@ -120,6 +122,6 @@ describe('ClientDetailPage', () => {
 
   it('shows a not-found view for an unknown id', async () => {
     await renderClient(99);
-    expect(await screen.findByText('Client not found')).toBeInTheDocument();
+    expect(await screen.findByText('App not found')).toBeInTheDocument();
   });
 });

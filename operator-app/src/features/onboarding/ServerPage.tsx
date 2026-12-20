@@ -226,17 +226,17 @@ export function ServerPage() {
                   <dd className="data m-0 text-lg">{endpointLabel(preview.endpoint)}</dd>
                 </div>
                 <div className="flex flex-col gap-1">
-                  <dt className="text-xs text-text-muted">CA certificate fingerprint (SHA-256)</dt>
+                  <dt className="text-xs text-text-muted">Certificate fingerprint</dt>
                   <dd className="m-0">
                     <Fingerprint value={preview.endpoint.ca_fingerprint} full />
                   </dd>
                 </div>
                 {preview.has_bootstrap_token && (
                   <div className="flex flex-col gap-2">
-                    <dt className="sr-only">Bootstrap token</dt>
+                    <dt className="sr-only">Setup token</dt>
                     <dd className="m-0 flex flex-col items-start gap-2">
                       <Badge tone="warning" icon={<TriangleAlert aria-hidden />}>
-                        Bootstrap token included
+                        Includes a setup token
                       </Badge>
                       <span className="text-sm text-text-secondary">Connecting registers this device as a new operator.</span>
                     </dd>

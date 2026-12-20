@@ -32,8 +32,8 @@ const LEVELS = [
 function TextSamples() {
   return (
     <div className="flex flex-col gap-1 text-sm">
-      <span className="text-text">--text · The vault is unsealed.</span>
-      <span className="text-text-secondary">--text-secondary · 2 wallets, 1 grant</span>
+      <span className="text-text">--text · The vault is unlocked.</span>
+      <span className="text-text-secondary">--text-secondary · 2 wallets, 1 spending rule</span>
       <span className="text-text-muted">--text-muted · Registered 12 Dec 2026</span>
     </div>
   );
@@ -120,7 +120,7 @@ export function GlassSection() {
               <Button variant="primary" icon={<ShieldCheck aria-hidden />}>
                 Approve
               </Button>
-              <StatusPill status="ok" label="Unsealed" />
+              <StatusPill status="ok" label="Unlocked" />
             </div>
           </Card>
         </Grid>

@@ -28,8 +28,8 @@ export function FeedbackSection() {
             <Badge tone="negative">Revoked</Badge>
           </Spec>
           <Spec label="StatusPill · icon + label always">
-            <StatusPill status="ok" label="Unsealed" />
-            <StatusPill status="warning" label="Sealed" />
+            <StatusPill status="ok" label="Unlocked" />
+            <StatusPill status="warning" label="Locked" />
             <StatusPill status="pending" label="Pending approval" />
             <StatusPill status="info" label="Checking" />
             <StatusPill status="error" label="Disconnected" />
@@ -40,16 +40,16 @@ export function FeedbackSection() {
 
       <Group title="Notice">
         <div className="flex max-w-[720px] flex-col gap-3">
-          <Notice tone="info" title="Client waiting">
-            An SDK client asked to connect. Review its key fingerprint before approving.
+          <Notice tone="info" title="App waiting">
+            An app asked to connect. Review its key fingerprint before approving.
           </Notice>
-          <Notice tone="warning" title="Vault sealed" actions={<Button variant="secondary">Unseal</Button>}>
+          <Notice tone="warning" title="Vault locked" actions={<Button variant="secondary">Unlock</Button>}>
             Signing is paused until an operator unseals the vault.
           </Notice>
-          <Notice tone="negative" title="Unseal failed">
+          <Notice tone="negative" title="Unlock failed">
             The passphrase did not decrypt the root key.
           </Notice>
-          <Notice tone="positive">Grant created.</Notice>
+          <Notice tone="positive">Spending rule created.</Notice>
         </div>
       </Group>
 
@@ -80,11 +80,11 @@ export function FeedbackSection() {
           <Stage className="w-full p-0">
             <EmptyState
               icon={<KeyRound aria-hidden />}
-              title="No grants yet."
-              description="A grant lets a client sign with a wallet within limits you set."
+              title="No spending rules yet."
+              description="A rule lets an app send from a wallet within limits you set."
               action={
                 <Button variant="primary" icon={<Plus aria-hidden />}>
-                  Create grant
+                  Create rule
                 </Button>
               }
             />
@@ -94,7 +94,7 @@ export function FeedbackSection() {
           <Stage className="w-full p-0">
             <ErrorState
               title="Could not load wallets."
-              message="The daemon did not answer within 10 seconds."
+              message="The server did not answer within 10 seconds."
               retrying={retrying}
               onRetry={() => {
                 setRetrying(true);
@@ -107,7 +107,7 @@ export function FeedbackSection() {
         </Spec>
         <Spec label="ErrorState · compact, no retry">
           <Stage className="w-full p-0">
-            <ErrorState size="compact" title="This grant is malformed." message="Its integrity check failed. Contact an administrator." />
+            <ErrorState size="compact" title="This rule is damaged." message="Its integrity check failed. Contact an administrator." />
           </Stage>
         </Spec>
       </Grid>

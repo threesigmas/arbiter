@@ -163,7 +163,7 @@ describe('makeGrantSchema', () => {
         etherWindow: '0',
       }),
     ).toEqual({
-      walletAccessId: 'Choose the wallet this grant is for.',
+      walletAccessId: 'Choose the wallet this rule is for.',
       chainId: 'Enter a chain ID.',
       'targets.0.address': 'Enter 0x followed by 40 hex digits.',
       etherLimit: 'Enter an amount.',
