@@ -1,0 +1,314 @@
+/* 3sigmas design tokens. Generated from tokens.json by tools/build_tokens.py; do not edit by hand. */
+:root {
+  color-scheme: dark;
+
+  /* color */
+  --color-ink-950: #0B0F14; /* Page background */
+  --color-ink-900: #121821; /* Surface (cards, panels) */
+  --color-ink-850: #19212C; /* Raised surface (menus, popovers) */
+  --color-ink-800: #222C39; /* Hover fill, table stripes */
+  --color-ink-700: #2C3746; /* Hairline borders, dividers */
+  --color-ink-600: #607086; /* Control borders (3:1 on ink-950 and ink-900) */
+  --color-ink-400: #8A97A6; /* Muted text (6.5:1 on ink-950) */
+  --color-ink-300: #A9B4C0; /* Secondary text */
+  --color-ink-50: #F2F5F7; /* Primary text */
+  --color-green-400: #62E5AC; /* Accent hover */
+  --color-green-500: #3DDC97; /* Sigma green, the brand accent */
+  --color-green-600: #2BB87C; /* Accent pressed */
+  --color-green-900: #0E2E21; /* Accent tint background */
+  --color-green-ink: #04140D; /* Text and icons on green-500 */
+  --color-paper: #F4F1EA; /* Print paper. The only light background, for the one-colour black logo */
+  --color-red-400: #FF6B6B;
+  --color-red-900: #3A1517;
+  --color-amber-400: #FFB000;
+  --color-amber-900: #3A2A05;
+  --color-blue-400: #5AA9FF;
+  --color-blue-900: #0F2440;
+  --color-purple-400: #B38CFF;
+  --color-pink-400: #FF7AB6;
+
+  /* semantic */
+  --bg: var(--color-ink-950);
+  --surface: var(--color-ink-900);
+  --surface-raised: var(--color-ink-850);
+  --surface-hover: var(--color-ink-800);
+  --border: var(--color-ink-700);
+  --border-control: var(--color-ink-600);
+  --text: var(--color-ink-50);
+  --text-secondary: var(--color-ink-300);
+  --text-muted: var(--color-ink-400);
+  --accent: var(--color-green-500);
+  --accent-hover: var(--color-green-400);
+  --accent-pressed: var(--color-green-600);
+  --accent-tint: var(--color-green-900);
+  --on-accent: var(--color-green-ink);
+  --up: var(--color-green-500); /* Gains. Always pair with ▲ or a + sign */
+  --down: var(--color-red-400); /* Losses. Always pair with ▼ or a − sign */
+  --down-tint: var(--color-red-900);
+  --warning: var(--color-amber-400);
+  --warning-tint: var(--color-amber-900);
+  --info: var(--color-blue-400);
+  --info-tint: var(--color-blue-900);
+  --focus: var(--color-green-400);
+
+  /* chart */
+  --chart-1: var(--color-green-500);
+  --chart-2: var(--color-blue-400);
+  --chart-3: var(--color-amber-400);
+  --chart-4: var(--color-purple-400);
+  --chart-5: var(--color-pink-400);
+  --chart-6: var(--color-ink-300);
+  --chart-band-1: rgba(61, 220, 151, 0.16); /* ±1σ band fill */
+  --chart-band-2: rgba(61, 220, 151, 0.09); /* ±2σ band fill */
+  --chart-band-3: rgba(61, 220, 151, 0.04); /* ±3σ band fill */
+  --chart-grid: var(--color-ink-700);
+
+  /* echo */
+  --echo-1: 0.22; /* Opacity of the first (back) echo layer */
+  --echo-2: 0.5; /* Opacity of the second echo layer */
+  --echo-3: 1; /* Opacity of the front layer */
+
+  /* font */
+  --font-family-display: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --font-family-body: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --font-family-data: 'Geologica', ui-sans-serif, system-ui, sans-serif; /* Numbers, labels, taglines, and every Greek letter (Space Grotesk has no Greek) */
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-size-xs: 12px;
+  --font-size-sm: 13px;
+  --font-size-base: 15px;
+  --font-size-md: 17px;
+  --font-size-lg: 20px;
+  --font-size-xl: 24px;
+  --font-size-2xl: 32px;
+  --font-size-3xl: 44px;
+  --font-size-4xl: 64px;
+  --font-size-5xl: 96px;
+  --font-tracking-display: -0.035em; /* Headlines 32px and up */
+  --font-tracking-normal: 0;
+  --font-tracking-label: 0; /* Labels are sentence case and untracked */
+  --font-tracking-wide: 0.36em; /* Logo artwork only: the CAPITAL MANAGEMENT line. Never on UI text */
+  --font-leading-tight: 1.05;
+  --font-leading-snug: 1.25;
+  --font-leading-normal: 1.5;
+
+  /* space */
+  --space-0: 0;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --space-9: 96px;
+
+  /* radius */
+  --radius-sm: 4px; /* Chips, badges, inputs */
+  --radius-md: 8px; /* Buttons, cards */
+  --radius-lg: 14px; /* Modals, large panels */
+  --radius-icon: 22.5%; /* App icon corner (68 of 300) */
+  --radius-full: 999px;
+
+  /* shadow */
+  --shadow-raised: 0 1px 0 rgba(255,255,255,0.04) inset, 0 8px 24px rgba(0,0,0,0.45);
+  --shadow-overlay: 0 1px 0 rgba(255,255,255,0.05) inset, 0 24px 64px rgba(0,0,0,0.6);
+  --shadow-focus: 0 0 0 2px #0B0F14, 0 0 0 4px #62E5AC;
+
+  /* motion */
+  --motion-duration-instant: 80ms; /* Press-down feedback */
+  --motion-duration-fast: 120ms; /* Hovers, exits, every reduced-motion cross-fade */
+  --motion-duration-base: 200ms; /* Small panels, press release, scrims */
+  --motion-duration-moderate: 280ms; /* Dialogs, list items, in-pane state changes, content arriving */
+  --motion-duration-slow: 360ms; /* Screen changes, sheets */
+  --motion-duration-slower: 520ms; /* Largest UI move. Nothing in the UI runs longer; only the logo motion does */
+  --motion-easing-out: cubic-bezier(0.2, 0.8, 0.2, 1); /* Default for anything arriving or changing colour */
+  --motion-easing-in-out: cubic-bezier(0.6, 0, 0.2, 1); /* Things that move from one place to another and stay on screen */
+  --motion-easing-in: cubic-bezier(0.4, 0, 1, 1); /* Exits: accelerate away */
+  --motion-easing-fluid: linear(0, 0.004 1%, 0.019 2.2%, 0.042 3.5%, 0.078 5%, 0.16 7.8%, 0.369 14%, 0.463 17%, 0.556 20.2%, 0.636 23.5%, 0.705 26.8%, 0.766 30.2%, 0.816 33.8%, 0.859 37.5%, 0.898 42%, 0.928 46.8%, 0.953 52.2%, 0.971 58.5%, 0.991 73.8%, 1); /* Critically damped spring (omega 9.2): fast start, long soft settle, no overshoot. Screens, sheets, list items, content */
+  --motion-easing-spring: linear(0, 0.007 1.2%, 0.025 2.5%, 0.06 4%, 0.105 5.5%, 0.205 8.2%, 0.453 14.2%, 0.561 17%, 0.666 20%, 0.75 22.8%, 0.821 25.5%, 0.883 28.5%, 0.932 31.5%, 0.97 34.8%, 0.995 37.8%, 1.013 41%, 1.023 44.5%, 1.028 48.5%, 1.026 54.5%, 1.004 78%, 1); /* Damped spring (zeta 0.75, omega 9.5): overshoots by 2.8% and settles. Dialogs, popovers, press release. Never on positions larger than 16px */
+  --motion-shift-xs: 2px; /* Tooltips */
+  --motion-shift-sm: 8px; /* Dialogs, popovers, list items */
+  --motion-shift-md: 16px; /* The screen leaving */
+  --motion-shift-lg: 32px; /* The screen arriving, sheets */
+  --motion-scale-press: 0.97; /* Pressed controls */
+  --motion-scale-pop: 0.96; /* Where dialogs and popovers start */
+  --motion-scale-settle: 0.985; /* In-pane state changes, list items leaving */
+  --motion-blur-sm: 4px; /* Screens and states cross-fading */
+  --motion-blur-md: 8px; /* Content resolving out of a loading state */
+  --motion-stagger-step: 40ms; /* Delay between list items entering together */
+  --motion-stagger-max: 320ms; /* Cap on the stagger: item 9 onwards enters with item 8 */
+  --motion-route-enter: var(--motion-duration-slow) var(--motion-easing-fluid); /* New screen: fades in from shift-in along the direction of travel, unblurring */
+  --motion-route-exit: var(--motion-duration-base) var(--motion-easing-in); /* Old screen: fades out towards shift-out against the direction of travel, blurring */
+  --motion-route-lateral-enter: var(--motion-duration-moderate) var(--motion-easing-out); /* Sibling screen (tab switch): cross-fade through a blur, no movement */
+  --motion-route-lateral-exit: var(--motion-duration-fast) var(--motion-easing-in);
+  --motion-route-shift-in: var(--motion-shift-lg);
+  --motion-route-shift-out: var(--motion-shift-md);
+  --motion-route-blur: var(--motion-blur-sm);
+  --motion-dialog-enter: var(--motion-duration-moderate) var(--motion-easing-spring); /* Dialogs, popovers, menus, toasts: fade, rise by shift and grow from scale */
+  --motion-dialog-exit: var(--motion-duration-fast) var(--motion-easing-in);
+  --motion-dialog-shift: var(--motion-shift-sm);
+  --motion-dialog-scale: var(--motion-scale-pop); /* Where it grows from on enter */
+  --motion-dialog-scale-out: var(--motion-scale-settle); /* Where it shrinks to on exit */
+  --motion-sheet-enter: var(--motion-duration-slow) var(--motion-easing-fluid); /* Panes that arrive from a window edge: fade in from shift towards the edge */
+  --motion-sheet-exit: var(--motion-duration-base) var(--motion-easing-in);
+  --motion-sheet-shift: var(--motion-shift-lg);
+  --motion-scrim-enter: var(--motion-duration-base) var(--motion-easing-out); /* Opacity only, in every mode */
+  --motion-scrim-exit: var(--motion-duration-base) var(--motion-easing-in);
+  --motion-item-enter: var(--motion-duration-moderate) var(--motion-easing-fluid); /* List rows and cards arriving: fade and rise by shift */
+  --motion-item-exit: var(--motion-duration-fast) var(--motion-easing-in); /* List rows leaving: fade and shrink to scale-out */
+  --motion-item-shift: var(--motion-shift-sm);
+  --motion-item-scale-out: var(--motion-scale-settle);
+  --motion-state-enter: var(--motion-duration-moderate) var(--motion-easing-fluid); /* New state inside a pane (sealed to unsealed): unblurs and settles up from scale */
+  --motion-state-exit: var(--motion-duration-fast) var(--motion-easing-in); /* Old state: fades out through the blur */
+  --motion-state-blur: var(--motion-blur-sm);
+  --motion-state-scale: var(--motion-scale-settle);
+  --motion-hover: var(--motion-duration-fast) var(--motion-easing-out); /* Colour, background and border changes on hover and focus. Unchanged under reduced motion */
+  --motion-press-in: var(--motion-duration-instant) var(--motion-easing-out); /* Pointer down: shrink to scale */
+  --motion-press-out: var(--motion-duration-base) var(--motion-easing-spring); /* Release: spring back */
+  --motion-press-scale: var(--motion-scale-press);
+  --motion-load-show-after: 200ms; /* Do not show a loader for work that finishes sooner than this */
+  --motion-load-min-visible: 480ms; /* Once shown, keep a loader up at least this long, so it never flashes */
+  --motion-load-enter: var(--motion-duration-moderate) var(--motion-easing-fluid); /* Content replacing a loader: fades in, unblurring from blur */
+  --motion-load-exit: var(--motion-duration-fast) var(--motion-easing-in); /* The loader leaving */
+  --motion-load-blur: var(--motion-blur-md);
+
+  /* glass */
+  --glass-pane-fill: rgba(18, 24, 33, 0.76); /* ink-900 at 76%. In-flow panels over the backdrop: sidebars, top bars, cards */
+  --glass-pane-blur: 20px;
+  --glass-pane-saturate: 140%;
+  --glass-pane-shadow: var(--glass-edge); /* In-flow: the specular edge only, no drop shadow */
+  --glass-raised-fill: rgba(25, 33, 44, 0.84); /* ink-850 at 84%. Floating layers: popovers, menus, toasts, sheets */
+  --glass-raised-blur: 28px;
+  --glass-raised-saturate: 140%;
+  --glass-raised-shadow: var(--glass-edge), 0 8px 24px rgba(0,0,0,0.45);
+  --glass-overlay-fill: rgba(25, 33, 44, 0.9); /* ink-850 at 90%. Modal dialogs, over the scrim */
+  --glass-overlay-blur: 36px;
+  --glass-overlay-saturate: 140%;
+  --glass-overlay-shadow: var(--glass-edge), 0 24px 64px rgba(0,0,0,0.6);
+  --glass-scrim: rgba(11, 15, 20, 0.56); /* ink-950 at 56%, behind modal dialogs. Never blurred itself */
+  --glass-edge: inset 0 1px 0 rgba(242,245,247,0.08), inset 0 0 0 1px rgba(242,245,247,0.06); /* Specular edge: a top highlight and an ink-50 hairline at 6%, both inside the box */
+  --glass-sheen: linear-gradient(180deg, rgba(242,245,247,0.05), rgba(242,245,247,0) 12px); /* Light catching the top 12px of the pane. Stays inside the padding, so no text sits on it */
+  --glass-backdrop: radial-gradient(60% 50% at 12% 0%, rgba(44,55,70,0.55), rgba(44,55,70,0) 70%), radial-gradient(18% 34% at 50% 100%, rgba(96,112,134,0.16), rgba(96,112,134,0)), radial-gradient(36% 46% at 50% 100%, rgba(96,112,134,0.09), rgba(96,112,134,0)), radial-gradient(56% 60% at 50% 100%, rgba(96,112,134,0.04), rgba(96,112,134,0)); /* Something for the glass to refract: an ink-700 light top left and a sigma field (ink-600 at the chart bands' 16/9/4% for ±1, 2, 3σ) rising from the bottom edge. Paint over --bg. Peaks at #222932, darker than ink-800 */
+
+  /* layout */
+  --layout-container: 1200px;
+  --layout-gutter: 24px;
+  --layout-control-h: 40px; /* Default button and input height */
+  --layout-control-h-lg: 48px;
+  --layout-touch-min: 44px;
+}
+
+/* Engines without linear() easing get the closest cubic-bezier. */
+@supports not (transition-timing-function: linear(0, 1)) {
+  :root {
+    --motion-easing-fluid: cubic-bezier(0.22, 0.9, 0.3, 1);
+    --motion-easing-spring: cubic-bezier(0.3, 1.2, 0.5, 1);
+  }
+}
+
+/* Reduced motion: nothing moves, scales or blurs; state changes cross-fade over --motion-duration-fast. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-shift-xs: 0px;
+    --motion-shift-sm: 0px;
+    --motion-shift-md: 0px;
+    --motion-shift-lg: 0px;
+    --motion-scale-press: 1;
+    --motion-scale-pop: 1;
+    --motion-scale-settle: 1;
+    --motion-blur-sm: 0px;
+    --motion-blur-md: 0px;
+    --motion-stagger-step: 0ms;
+    --motion-stagger-max: 0ms;
+    --motion-route-enter: var(--motion-duration-fast) var(--motion-easing-out);
+    --motion-route-exit: var(--motion-duration-fast) var(--motion-easing-out);
+    --motion-route-lateral-enter: var(--motion-duration-fast) var(--motion-easing-out);
+    --motion-route-lateral-exit: var(--motion-duration-fast) var(--motion-easing-out);
+    --motion-dialog-enter: var(--motion-duration-fast) var(--motion-easing-out);
+    --motion-dialog-exit: var(--motion-duration-fast) var(--motion-easing-out);
+    --motion-sheet-enter: var(--motion-duration-fast) var(--motion-easing-out);
+    --motion-sheet-exit: var(--motion-duration-fast) var(--motion-easing-out);
+    --motion-scrim-enter: var(--motion-duration-fast) var(--motion-easing-out);
+    --motion-scrim-exit: var(--motion-duration-fast) var(--motion-easing-out);
+    --motion-item-enter: var(--motion-duration-fast) var(--motion-easing-out);
+    --motion-item-exit: var(--motion-duration-fast) var(--motion-easing-out);
+    --motion-state-enter: var(--motion-duration-fast) var(--motion-easing-out);
+    --motion-state-exit: var(--motion-duration-fast) var(--motion-easing-out);
+    --motion-load-enter: var(--motion-duration-fast) var(--motion-easing-out);
+    --motion-load-exit: var(--motion-duration-fast) var(--motion-easing-out);
+  }
+}
+:root[data-sg-motion="reduced"] {
+  --motion-shift-xs: 0px;
+  --motion-shift-sm: 0px;
+  --motion-shift-md: 0px;
+  --motion-shift-lg: 0px;
+  --motion-scale-press: 1;
+  --motion-scale-pop: 1;
+  --motion-scale-settle: 1;
+  --motion-blur-sm: 0px;
+  --motion-blur-md: 0px;
+  --motion-stagger-step: 0ms;
+  --motion-stagger-max: 0ms;
+  --motion-route-enter: var(--motion-duration-fast) var(--motion-easing-out);
+  --motion-route-exit: var(--motion-duration-fast) var(--motion-easing-out);
+  --motion-route-lateral-enter: var(--motion-duration-fast) var(--motion-easing-out);
+  --motion-route-lateral-exit: var(--motion-duration-fast) var(--motion-easing-out);
+  --motion-dialog-enter: var(--motion-duration-fast) var(--motion-easing-out);
+  --motion-dialog-exit: var(--motion-duration-fast) var(--motion-easing-out);
+  --motion-sheet-enter: var(--motion-duration-fast) var(--motion-easing-out);
+  --motion-sheet-exit: var(--motion-duration-fast) var(--motion-easing-out);
+  --motion-scrim-enter: var(--motion-duration-fast) var(--motion-easing-out);
+  --motion-scrim-exit: var(--motion-duration-fast) var(--motion-easing-out);
+  --motion-item-enter: var(--motion-duration-fast) var(--motion-easing-out);
+  --motion-item-exit: var(--motion-duration-fast) var(--motion-easing-out);
+  --motion-state-enter: var(--motion-duration-fast) var(--motion-easing-out);
+  --motion-state-exit: var(--motion-duration-fast) var(--motion-easing-out);
+  --motion-load-enter: var(--motion-duration-fast) var(--motion-easing-out);
+  --motion-load-exit: var(--motion-duration-fast) var(--motion-easing-out);
+}
+
+/* Solid glass: no backdrop-filter support, reduced transparency, or the app asked for it. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --glass-pane-fill: var(--color-ink-900);
+    --glass-pane-blur: 0px;
+    --glass-pane-saturate: 100%;
+    --glass-raised-fill: var(--color-ink-850);
+    --glass-raised-blur: 0px;
+    --glass-raised-saturate: 100%;
+    --glass-overlay-fill: var(--color-ink-850);
+    --glass-overlay-blur: 0px;
+    --glass-overlay-saturate: 100%;
+    --glass-scrim: rgba(11, 15, 20, 0.8);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass-pane-fill: var(--color-ink-900);
+    --glass-pane-blur: 0px;
+    --glass-pane-saturate: 100%;
+    --glass-raised-fill: var(--color-ink-850);
+    --glass-raised-blur: 0px;
+    --glass-raised-saturate: 100%;
+    --glass-overlay-fill: var(--color-ink-850);
+    --glass-overlay-blur: 0px;
+    --glass-overlay-saturate: 100%;
+    --glass-scrim: rgba(11, 15, 20, 0.8);
+  }
+}
+:root[data-sg-glass="solid"] {
+  --glass-pane-fill: var(--color-ink-900);
+  --glass-pane-blur: 0px;
+  --glass-pane-saturate: 100%;
+  --glass-raised-fill: var(--color-ink-850);
+  --glass-raised-blur: 0px;
+  --glass-raised-saturate: 100%;
+  --glass-overlay-fill: var(--color-ink-850);
+  --glass-overlay-blur: 0px;
+  --glass-overlay-saturate: 100%;
+  --glass-scrim: rgba(11, 15, 20, 0.8);
+}

@@ -1,0 +1,233 @@
+/*
+  3sigmas UI motion: screen changes, dialogs, sheets, lists, state changes
+  inside a pane, press feedback and loading. Requires tokens/tokens.css.
+  Class and keyframe prefix: sg-. Rules: DESIGN_SYSTEM.md §11.
+
+  - Every recipe animates opacity, transform and filter only, by amounts from
+    the --motion-* tokens. Under reduced motion tokens.css zeroes the amounts
+    and shortens the timings, so the same classes become short cross-fades.
+  - Keyframes use `transform`, never the individual translate / scale /
+    rotate properties, so they compose with layout utilities (Tailwind
+    centres with `translate`).
+  - Plain CSS, no inline styles, no runtime style injection, no JS library.
+    JavaScript only adds an exit class and removes the element on
+    animationend, or calls document.startViewTransition().
+*/
+
+/* ---------- screen changes (View Transitions API) ----------
+   Say which way the user is going: pass types: ['sg-forward'], ['sg-back']
+   or ['sg-lateral'] to document.startViewTransition() where view transition
+   types are supported, or set data-sg-nav="forward" | "back" | "lateral" on
+   <html> before the call and remove it when transition.finished settles.
+   View transitions started without either (an in-pane state change, a list
+   reorder) leave the screen still.
+   Put .sg-route on the content region to animate only that and keep the app
+   chrome (nav, top bar) still; it then only cross-fades. */
+.sg-route { view-transition-name: sg-route; }
+
+:root[data-sg-nav="back"] { --sg-nav-dir: -1; }
+:root:active-view-transition-type(sg-back) { --sg-nav-dir: -1; }
+
+:root:is([data-sg-nav="forward"], [data-sg-nav="back"])::view-transition-old(root),
+:root:is([data-sg-nav="forward"], [data-sg-nav="back"])::view-transition-old(sg-route) { animation: sg-route-out var(--motion-route-exit) both; }
+:root:is([data-sg-nav="forward"], [data-sg-nav="back"])::view-transition-new(root),
+:root:is([data-sg-nav="forward"], [data-sg-nav="back"])::view-transition-new(sg-route) { animation: sg-route-in var(--motion-route-enter) both; }
+:root[data-sg-nav="lateral"]::view-transition-old(root),
+:root[data-sg-nav="lateral"]::view-transition-old(sg-route) { animation: sg-lateral-out var(--motion-route-lateral-exit) both; }
+:root[data-sg-nav="lateral"]::view-transition-new(root),
+:root[data-sg-nav="lateral"]::view-transition-new(sg-route) { animation: sg-lateral-in var(--motion-route-lateral-enter) both; }
+:root[data-sg-nav]:has(.sg-route)::view-transition-old(root) { animation: sg-fade-out var(--motion-route-lateral-exit) both; }
+:root[data-sg-nav]:has(.sg-route)::view-transition-new(root) { animation: sg-fade-in var(--motion-route-lateral-enter) both; }
+
+/* The same for view transition types, kept apart because an engine that
+   does not know the pseudo-class drops the whole rule. */
+:root:active-view-transition-type(sg-forward, sg-back)::view-transition-old(root),
+:root:active-view-transition-type(sg-forward, sg-back)::view-transition-old(sg-route) { animation: sg-route-out var(--motion-route-exit) both; }
+:root:active-view-transition-type(sg-forward, sg-back)::view-transition-new(root),
+:root:active-view-transition-type(sg-forward, sg-back)::view-transition-new(sg-route) { animation: sg-route-in var(--motion-route-enter) both; }
+:root:active-view-transition-type(sg-lateral)::view-transition-old(root),
+:root:active-view-transition-type(sg-lateral)::view-transition-old(sg-route) { animation: sg-lateral-out var(--motion-route-lateral-exit) both; }
+:root:active-view-transition-type(sg-lateral)::view-transition-new(root),
+:root:active-view-transition-type(sg-lateral)::view-transition-new(sg-route) { animation: sg-lateral-in var(--motion-route-lateral-enter) both; }
+:root:active-view-transition-type(sg-forward, sg-back, sg-lateral):has(.sg-route)::view-transition-old(root) { animation: sg-fade-out var(--motion-route-lateral-exit) both; }
+:root:active-view-transition-type(sg-forward, sg-back, sg-lateral):has(.sg-route)::view-transition-new(root) { animation: sg-fade-in var(--motion-route-lateral-enter) both; }
+
+@keyframes sg-route-in {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--sg-nav-dir, 1) * var(--motion-route-shift-in)));
+    filter: blur(var(--motion-route-blur));
+  }
+}
+@keyframes sg-route-out {
+  to {
+    opacity: 0;
+    transform: translateX(calc(var(--sg-nav-dir, 1) * -1 * var(--motion-route-shift-out)));
+    filter: blur(var(--motion-route-blur));
+  }
+}
+@keyframes sg-lateral-in { from { opacity: 0; filter: blur(var(--motion-route-blur)); } }
+@keyframes sg-lateral-out { to { opacity: 0; filter: blur(var(--motion-route-blur)); } }
+
+/* ---------- dialogs, popovers, menus, toasts ----------
+   .sg-dialog-in plays whenever the element is shown (inserted, or its
+   display stops being none, so a <dialog> replays it on every showModal()).
+   To close, swap it for .sg-dialog-out and remove the element on
+   animationend. Popovers grow from their trigger: set --sg-origin (Radix
+   exposes --radix-popover-content-transform-origin and friends). */
+.sg-dialog-in { transform-origin: var(--sg-origin, center); animation: sg-dialog-in var(--motion-dialog-enter) both; }
+.sg-dialog-out { transform-origin: var(--sg-origin, center); animation: sg-dialog-out var(--motion-dialog-exit) both; }
+.sg-tooltip-in { animation: sg-tooltip-in var(--motion-hover) both; }
+
+@keyframes sg-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--motion-dialog-shift)) scale(var(--motion-dialog-scale));
+  }
+}
+@keyframes sg-dialog-out {
+  to {
+    opacity: 0;
+    transform: scale(var(--motion-dialog-scale-out));
+  }
+}
+@keyframes sg-tooltip-in { from { opacity: 0; transform: translateY(var(--motion-shift-xs)); } }
+
+/* ---------- sheets: panes from a window edge ----------
+   From the inline end by default; add .sg-sheet--start or .sg-sheet--bottom. */
+.sg-sheet-in { animation: sg-sheet-in var(--motion-sheet-enter) both; }
+.sg-sheet-out { animation: sg-sheet-out var(--motion-sheet-exit) both; }
+.sg-sheet--start { --sg-sheet-x: -1; }
+.sg-sheet--bottom { --sg-sheet-x: 0; --sg-sheet-y: 1; }
+
+@keyframes sg-sheet-in {
+  from {
+    opacity: 0;
+    transform: translate(calc(var(--sg-sheet-x, 1) * var(--motion-sheet-shift)), calc(var(--sg-sheet-y, 0) * var(--motion-sheet-shift)));
+  }
+}
+@keyframes sg-sheet-out {
+  to {
+    opacity: 0;
+    transform: translate(calc(var(--sg-sheet-x, 1) * var(--motion-sheet-shift)), calc(var(--sg-sheet-y, 0) * var(--motion-sheet-shift)));
+  }
+}
+
+/* ---------- scrims ---------- */
+.sg-scrim-in { animation: sg-fade-in var(--motion-scrim-enter) both; }
+.sg-scrim-out { animation: sg-fade-out var(--motion-scrim-exit) both; }
+
+/* ---------- list items ----------
+   .sg-stagger on a list animates its children in on first render, 40ms
+   apart, capped at the 9th. Drop the class (or do not render it) for rows
+   added later, which take .sg-item-in on their own. Set --sg-index from code
+   to order items that are not siblings. */
+.sg-item-in,
+.sg-stagger > * {
+  animation: sg-item-in var(--motion-item-enter) both;
+  animation-delay: min(calc(var(--sg-index, 0) * var(--motion-stagger-step)), var(--motion-stagger-max));
+}
+.sg-stagger > :nth-child(2) { --sg-index: 1; }
+.sg-stagger > :nth-child(3) { --sg-index: 2; }
+.sg-stagger > :nth-child(4) { --sg-index: 3; }
+.sg-stagger > :nth-child(5) { --sg-index: 4; }
+.sg-stagger > :nth-child(6) { --sg-index: 5; }
+.sg-stagger > :nth-child(7) { --sg-index: 6; }
+.sg-stagger > :nth-child(8) { --sg-index: 7; }
+.sg-stagger > :nth-child(n + 9) { --sg-index: 8; }
+.sg-item-out { animation: sg-item-out var(--motion-item-exit) both; }
+
+/* Closing the gap a removed row leaves: wrap the row in .sg-collapse and
+   set data-collapsed once .sg-item-out has finished. */
+.sg-collapse {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--motion-item-enter);
+}
+.sg-collapse > * { min-height: 0; overflow: hidden; }
+.sg-collapse[data-collapsed] { grid-template-rows: 0fr; }
+
+@keyframes sg-item-in { from { opacity: 0; transform: translateY(var(--motion-item-shift)); } }
+@keyframes sg-item-out { to { opacity: 0; transform: scale(var(--motion-item-scale-out)); } }
+
+/* Moving, inserting and removing rows with view transitions instead: give
+   each row a unique view-transition-name and view-transition-class: sg-item
+   for the duration of the transition. The other rows then glide to their
+   new places. */
+::view-transition-group(*.sg-item) { animation-duration: var(--motion-duration-moderate); animation-timing-function: var(--motion-easing-fluid); }
+::view-transition-new(*.sg-item):only-child { animation: sg-item-in var(--motion-item-enter) both; }
+::view-transition-old(*.sg-item):only-child { animation: sg-item-out var(--motion-item-exit) both; }
+
+/* ---------- state change inside a pane (sealed to unsealed) ----------
+   Either key the pane's content on its state and give the new content
+   .sg-state-in (and the old .sg-state-out before swapping), or give the pane
+   a unique view-transition-name plus view-transition-class: sg-state and
+   swap inside document.startViewTransition(): the pane then also resizes
+   smoothly to the new content.
+   Name the pane (and list rows) only while their own transition runs: set
+   the name before startViewTransition() and clear it when `finished`
+   settles. A named element is lifted out of every view transition, so a
+   permanent name would keep it still while the screen around it moves. */
+.sg-state-in { animation: sg-state-in var(--motion-state-enter) both; }
+.sg-state-out { animation: sg-state-out var(--motion-state-exit) both; }
+
+::view-transition-group(*.sg-state) { animation-duration: var(--motion-duration-moderate); animation-timing-function: var(--motion-easing-fluid); }
+::view-transition-old(*.sg-state) { animation: sg-state-out var(--motion-state-exit) both; }
+::view-transition-new(*.sg-state) { animation: sg-state-in var(--motion-state-enter) both; }
+
+@keyframes sg-state-in {
+  from {
+    opacity: 0;
+    transform: scale(var(--motion-state-scale));
+    filter: blur(var(--motion-state-blur));
+  }
+}
+@keyframes sg-state-out { to { opacity: 0; filter: blur(var(--motion-state-blur)); } }
+
+/* ---------- press and hover ----------
+   Colours follow --motion-hover; the control dips to --motion-press-scale on
+   pointer down and springs back on release. */
+.sg-pressable {
+  transition:
+    transform var(--motion-press-out),
+    background-color var(--motion-hover),
+    border-color var(--motion-hover),
+    color var(--motion-hover),
+    box-shadow var(--motion-hover);
+}
+.sg-pressable:active:not(:disabled, [aria-disabled="true"]) {
+  transform: scale(var(--motion-press-scale));
+  transition:
+    transform var(--motion-press-in),
+    background-color var(--motion-hover),
+    border-color var(--motion-hover),
+    color var(--motion-hover),
+    box-shadow var(--motion-hover);
+}
+
+/* ---------- loading to content ----------
+   .sg-loader-in keeps the loader invisible for --motion-load-show-after, so
+   quick work never flashes one. Keep it up at least --motion-load-min-visible
+   once shown (in code), then .sg-loader-out it and .sg-content-in the
+   content. */
+.sg-loader-in { animation: sg-fade-in var(--motion-duration-fast) var(--motion-easing-out) var(--motion-load-show-after) both; }
+.sg-loader-out { animation: sg-fade-out var(--motion-load-exit) both; }
+.sg-content-in { animation: sg-content-in var(--motion-load-enter) both; }
+
+@keyframes sg-content-in { from { opacity: 0; filter: blur(var(--motion-load-blur)); } }
+
+/* ---------- shared ---------- */
+@keyframes sg-fade-in { from { opacity: 0; } }
+@keyframes sg-fade-out { to { opacity: 0; } }
+
+/* ---------- reduced motion ----------
+   tokens.css already turns every recipe above into a short cross-fade. These
+   are the size and position changes no token covers. */
+@media (prefers-reduced-motion: reduce) {
+  .sg-collapse { transition: none; }
+  ::view-transition-group(*.sg-item),
+  ::view-transition-group(*.sg-state) { animation-duration: 0s; }
+}
+:root[data-sg-motion="reduced"] .sg-collapse { transition: none; }
+:root[data-sg-motion="reduced"]::view-transition-group(*.sg-item),
+:root[data-sg-motion="reduced"]::view-transition-group(*.sg-state) { animation-duration: 0s; }

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-callout-respond"
+description = "Enables the callout_respond command without any pre-configured scope."
+commands.allow = ["callout_respond"]
+
+[[permission]]
+identifier = "deny-callout-respond"
+description = "Denies the callout_respond command without any pre-configured scope."
+commands.deny = ["callout_respond"]

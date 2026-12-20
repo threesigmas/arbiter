@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-sdk-client-revoke"
+description = "Enables the sdk_client_revoke command without any pre-configured scope."
+commands.allow = ["sdk_client_revoke"]
+
+[[permission]]
+identifier = "deny-sdk-client-revoke"
+description = "Denies the sdk_client_revoke command without any pre-configured scope."
+commands.deny = ["sdk_client_revoke"]

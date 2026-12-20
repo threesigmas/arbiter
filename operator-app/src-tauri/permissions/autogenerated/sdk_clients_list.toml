@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-sdk-clients-list"
+description = "Enables the sdk_clients_list command without any pre-configured scope."
+commands.allow = ["sdk_clients_list"]
+
+[[permission]]
+identifier = "deny-sdk-clients-list"
+description = "Denies the sdk_clients_list command without any pre-configured scope."
+commands.deny = ["sdk_clients_list"]

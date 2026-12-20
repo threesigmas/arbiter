@@ -2,7 +2,6 @@
 "cargo:diesel_cli" = { version = "2.3.7", features = "sqlite,sqlite-bundled", default-features = "false" }
 "cargo:cargo-audit" = "0.22.1"
 "cargo:cargo-vet" = "0.10.2"
-flutter = "3.41.7-stable"
 protoc = "29.6"
 rust = { version = "1.95.0", components = "clippy,rust-analyzer" }
 "cargo:cargo-features-manager" = "0.12.0"
@@ -13,14 +12,12 @@ python = "3.14.4"
 ast-grep = "0.42.1"
 "cargo:cargo-edit" = "0.13.10"
 "cargo:cargo-mutants" = "27.0.0"
-"cargo:flutter_rust_bridge_codegen" = "2.12.0"
+node = "24.23.0"
+pnpm = "12.30.1"
 
-[tasks.codegen]
-sources = ['protobufs/*.proto', 'protobufs/**/*.proto']
-outputs = ['useragent/lib/proto/**']
-run = '''
-dart pub global activate protoc_plugin && \
-protoc --dart_out=grpc:useragent/lib/proto --proto_path=protobufs/ $(find protobufs -name '*.proto' | sort)
-'''
+[tasks.bindings]
+description = "Regenerate operator-app/src/bindings.ts from the Tauri shell"
+dir = "operator-app"
+run = "pnpm bindings"
 
 [tasks.generate_schema]

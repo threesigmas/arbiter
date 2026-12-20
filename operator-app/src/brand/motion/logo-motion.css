@@ -1,0 +1,149 @@
+/*
+  3sigmas logo motion: the pulsing echo mark, and the echo mark closing into
+  the wordmark. Markup comes from motion/logo.js (or the React components in
+  motion/react.js); see motion/README.md.
+
+  One number drives everything: --sg-logo-progress, 0 (the echo mark, open
+  and pulsing) to 1 (the finished wordmark, still). Set it inline, transition
+  it, or animate it on a scroll timeline with the sg-logo-reveal keyframes.
+
+  Works on its own; picks up tokens/tokens.css when it is loaded.
+*/
+
+@property --sg-logo-progress {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+.sg-logo {
+  /* Public knobs. */
+  --sg-logo-cycle: 3600ms; /* one echo of the pulse */
+  --sg-logo-start: 1400ms; /* when the pulse starts, after the build-up has settled */
+  --sg-logo-zoom: 2.6; /* reveal only: how large the echo mark opens, relative to the wordmark */
+
+  /* Each part plays its own slice of the progress. The slices are the hero's
+     timing: the layers close over the first two thirds, the zoom settles a
+     little later, and the letters arrive over the last part. */
+  --_p: clamp(0, var(--sg-logo-progress), 1);
+  --_close: clamp(0, calc(var(--_p) / 0.6667), 1);
+  --_zoom: clamp(0, calc(var(--_p) / 0.7879), 1);
+  --_letters: clamp(0, calc((var(--_p) - 0.5758) / 0.4242), 1);
+  /* The pulse dies away as the layers close: the wordmark never moves. */
+  --_live: calc(1 - var(--_close));
+
+  overflow: visible;
+  transition: --sg-logo-progress var(--sg-logo-transition, 0ms) var(--motion-easing-in-out, cubic-bezier(0.6, 0, 0.2, 1));
+}
+
+/* Reveal: the box is the wordmark's. At 0 the echo mark sits on the centre of
+   that box at --sg-logo-zoom times the size (it overflows the box, so leave
+   room around it); at 1 the mark is in its place beside the letters. The
+   transform origin is the centre of the echo mark in the wordmark artboard. */
+.sg-logo--reveal {
+  transform-origin: 5.7% 38.8%;
+  transform:
+    translate(calc(44.3% * (1 - var(--_zoom))), calc(11.2% * (1 - var(--_zoom))))
+    scale(calc(var(--sg-logo-zoom) - (var(--sg-logo-zoom) - 1) * var(--_zoom)));
+}
+
+.sg-logo polyline {
+  fill: none;
+  stroke: var(--sg-logo-accent, var(--accent, #3DDC97));
+  stroke-width: 16;
+  stroke-linejoin: miter;
+  stroke-miterlimit: 2;
+  stroke-linecap: square;
+}
+.sg-logo__sigma--1 { stroke-opacity: var(--echo-1, 0.22); }
+.sg-logo__sigma--2 { stroke-opacity: var(--echo-2, 0.5); }
+.sg-logo__sigma--3 { stroke-opacity: var(--echo-3, 1); }
+/* The travelling echoes exist only while the pulse runs. */
+.sg-logo__out {
+  stroke-opacity: var(--echo-1, 0.22);
+  opacity: 0;
+}
+
+/* The back layers slide onto the front one (one and two layer spacings, 26
+   mark units each) and vanish over the last 15% of their slide. */
+.sg-logo__layer {
+  opacity: calc(1 - clamp(0, calc((var(--_close) - 0.85) / 0.15), 1));
+}
+.sg-logo__layer--1 { transform: translateX(calc(52px * var(--_close))); }
+.sg-logo__layer--2 { transform: translateX(calc(26px * var(--_close))); }
+
+.sg-logo__letters {
+  fill: var(--sg-logo-ink, var(--text, #F2F5F7));
+  opacity: var(--_letters);
+  transform: translateX(calc(-28px * (1 - var(--_letters))));
+}
+
+/* Drive the progress from a timeline: animation: sg-logo-reveal linear both;
+   plus animation-timeline and animation-range. */
+@keyframes sg-logo-reveal {
+  from { --sg-logo-progress: 0; }
+  to { --sg-logo-progress: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* On load the echo mark builds up back to front, one sigma at a time; then
+     the pulse runs front to back, like sound leaving the mark, and hands off
+     to the travelling copies. */
+  .sg-logo__sigma {
+    animation:
+      sg-logo-in 720ms var(--motion-easing-out, cubic-bezier(0.2, 0.8, 0.2, 1)) both,
+      sg-logo-pulse var(--sg-logo-cycle) var(--motion-easing-in-out, cubic-bezier(0.6, 0, 0.2, 1)) infinite;
+  }
+  .sg-logo__sigma--1 { animation-delay: 0ms, calc(var(--sg-logo-start) + 440ms); }
+  .sg-logo__sigma--2 { animation-delay: 180ms, calc(var(--sg-logo-start) + 220ms); }
+  .sg-logo__sigma--3 { animation-delay: 360ms, var(--sg-logo-start); }
+  .sg-logo__out {
+    animation: sg-logo-out var(--sg-logo-cycle) linear calc(var(--sg-logo-start) + 660ms) infinite;
+  }
+  .sg-logo__out--far { animation-name: sg-logo-out-far; }
+
+  .sg-logo--no-intro { --sg-logo-start: 0ms; }
+  .sg-logo--no-intro .sg-logo__sigma { animation-name: none, sg-logo-pulse; }
+  .sg-logo--no-pulse .sg-logo__sigma { animation-name: sg-logo-in, none; }
+  .sg-logo--no-pulse .sg-logo__out,
+  .sg-logo--no-intro.sg-logo--no-pulse .sg-logo__sigma { animation: none; }
+
+  @keyframes sg-logo-in {
+    from {
+      opacity: 0;
+      transform: translateX(-14px);
+    }
+  }
+  @keyframes sg-logo-pulse {
+    0%, 22%, 100% { transform: none; }
+    9% { transform: translateX(calc(-7px * var(--_live))); }
+  }
+  /* One layer spacing further out, at half the strength each time. */
+  @keyframes sg-logo-out {
+    0% {
+      opacity: 0;
+      transform: none;
+    }
+    8% { opacity: 0.6; }
+    40%, 100% {
+      opacity: 0;
+      transform: translateX(-26px);
+    }
+  }
+  @keyframes sg-logo-out-far {
+    0%, 14% {
+      opacity: 0;
+      transform: translateX(-20px);
+    }
+    26% { opacity: 0.28; }
+    62%, 100% {
+      opacity: 0;
+      transform: translateX(-52px);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Progress still applies, but jumps instead of travelling. */
+  .sg-logo { transition: none; }
+}

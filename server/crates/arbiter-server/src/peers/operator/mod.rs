@@ -123,6 +123,10 @@ where
 
     let result = loop {
         tokio::select! {
+            // Prefer promotion so a request arriving after it is handled by
+            // the session rather than by the gate.
+            biased;
+
             promotion = &mut promotion_rx => {
                 break match promotion {
                     Ok(Ok(creds)) => Ok(creds),
