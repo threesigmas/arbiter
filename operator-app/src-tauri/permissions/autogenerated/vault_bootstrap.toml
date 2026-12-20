@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-vault-bootstrap"
+description = "Enables the vault_bootstrap command without any pre-configured scope."
+commands.allow = ["vault_bootstrap"]
+
+[[permission]]
+identifier = "deny-vault-bootstrap"
+description = "Denies the vault_bootstrap command without any pre-configured scope."
+commands.deny = ["vault_bootstrap"]

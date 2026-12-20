@@ -1,0 +1,281 @@
+/*
+  Tailwind v4, mapped onto the 3sigmas tokens (src/brand/tokens/tokens.css,
+  loaded first by src/styles/document.css).
+
+  Every default Tailwind scale that has a brand equivalent is reset, so only
+  brand values exist as utilities: `bg-surface`, `text-text-muted`,
+  `border-border-control`, `text-down`, `p-5` (= --space-5, 24px),
+  `rounded-md`, `shadow-focus`, `font-data`, `text-sm`, …
+
+  `@theme inline` makes utilities reference the brand custom properties
+  directly (e.g. `background-color: var(--surface)`), so a token change in
+  src/brand lands everywhere.
+
+  The kit's motion recipes and glass material are
+  imported as they are, into the components layer so Tailwind utilities can
+  still override a property (a radius, a padding). Use their classes
+  directly (`sg-glass`, `sg-route`, `sg-pressable`, `sg-item-in`, …). Where a
+  recipe must follow a Radix `data-state` or a breakpoint, use the matching
+  `animate-*` utility below: Tailwind variants only apply to utilities, and
+  these run the kit's own keyframes on the kit's own timing tokens.
+*/
+@import 'tailwindcss';
+@import '../brand/css/motion.css' layer(components);
+@import '../brand/css/glass.css' layer(components);
+
+@theme inline {
+  /* No stock palette: only brand colours. */
+  --color-*: initial;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-hover: var(--surface-hover);
+  --color-border: var(--border);
+  --color-border-control: var(--border-control);
+  --color-text: var(--text);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-pressed: var(--accent-pressed);
+  --color-accent-tint: var(--accent-tint);
+  --color-on-accent: var(--on-accent);
+  --color-up: var(--up);
+  --color-down: var(--down);
+  --color-down-tint: var(--down-tint);
+  --color-warning: var(--warning);
+  --color-warning-tint: var(--warning-tint);
+  --color-info: var(--info);
+  --color-info-tint: var(--info-tint);
+  --color-focus: var(--focus);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+  --color-chart-grid: var(--chart-grid);
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  /* Type: Space Grotesk for UI, Geologica for data. */
+  --font-*: initial;
+  --font-sans: var(--font-family-body);
+  --font-display: var(--font-family-display);
+  --font-data: var(--font-family-data);
+
+  --text-*: initial;
+  --text-xs: var(--font-size-xs);
+  --text-xs--line-height: var(--font-leading-normal);
+  --text-sm: var(--font-size-sm);
+  --text-sm--line-height: var(--font-leading-normal);
+  --text-base: var(--font-size-base);
+  --text-base--line-height: var(--font-leading-normal);
+  --text-md: var(--font-size-md);
+  --text-md--line-height: var(--font-leading-normal);
+  --text-lg: var(--font-size-lg);
+  --text-lg--line-height: var(--font-leading-normal);
+  --text-xl: var(--font-size-xl);
+  --text-xl--line-height: var(--font-leading-snug);
+  --text-2xl: var(--font-size-2xl);
+  --text-2xl--line-height: var(--font-leading-snug);
+  --text-2xl--letter-spacing: var(--font-tracking-display);
+  --text-3xl: var(--font-size-3xl);
+  --text-3xl--line-height: var(--font-leading-tight);
+  --text-3xl--letter-spacing: var(--font-tracking-display);
+  --text-4xl: var(--font-size-4xl);
+  --text-4xl--line-height: var(--font-leading-tight);
+  --text-4xl--letter-spacing: var(--font-tracking-display);
+  --text-5xl: var(--font-size-5xl);
+  --text-5xl--line-height: var(--font-leading-tight);
+  --text-5xl--letter-spacing: var(--font-tracking-display);
+
+  --font-weight-*: initial;
+  --font-weight-normal: var(--font-weight-regular);
+  --font-weight-medium: var(--font-weight-medium);
+  --font-weight-semibold: var(--font-weight-semibold);
+
+  --leading-*: initial;
+  --leading-tight: var(--font-leading-tight);
+  --leading-snug: var(--font-leading-snug);
+  --leading-normal: var(--font-leading-normal);
+
+  --tracking-*: initial;
+  --tracking-display: var(--font-tracking-display);
+  --tracking-normal: var(--font-tracking-normal);
+
+  /* Spacing: the brand's 4px scale by name (p-5 = --space-5 = 24px). There is
+     no multiplier, so off-scale values (p-10, gap-7.5) do not exist. */
+  --spacing: initial;
+  --spacing-0: var(--space-0);
+  --spacing-1: var(--space-1);
+  --spacing-2: var(--space-2);
+  --spacing-3: var(--space-3);
+  --spacing-4: var(--space-4);
+  --spacing-5: var(--space-5);
+  --spacing-6: var(--space-6);
+  --spacing-7: var(--space-7);
+  --spacing-8: var(--space-8);
+  --spacing-9: var(--space-9);
+  --spacing-px: 1px;
+  /* Layout sizes: h-control (40px), h-control-lg (48px), size-touch (44px). */
+  --spacing-control: var(--layout-control-h);
+  --spacing-control-lg: var(--layout-control-h-lg);
+  --spacing-touch: var(--layout-touch-min);
+  --container-page: var(--layout-container);
+
+  --radius-*: initial;
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-full: var(--radius-full);
+
+  --shadow-*: initial;
+  --shadow-raised: var(--shadow-raised);
+  --shadow-overlay: var(--shadow-overlay);
+  --shadow-focus: var(--shadow-focus);
+
+  /* Glass levels' shadows (the specular edge, plus the drop shadow when raised). */
+  --shadow-glass-pane: var(--glass-pane-shadow);
+  --shadow-glass-raised: var(--glass-raised-shadow);
+  --shadow-glass-overlay: var(--glass-overlay-shadow);
+  --shadow-glass-edge: var(--glass-edge);
+
+  --ease-*: initial;
+  --ease-out: var(--motion-easing-out);
+  --ease-in-out: var(--motion-easing-in-out);
+  --ease-in: var(--motion-easing-in);
+  --ease-fluid: var(--motion-easing-fluid);
+  --ease-spring: var(--motion-easing-spring);
+
+  /* Bare `transition` / `transition-colors` default to the hover recipe. */
+  --default-transition-duration: var(--motion-duration-fast);
+  --default-transition-timing-function: var(--motion-easing-out);
+
+  --animate-spin: spin 0.9s linear infinite;
+  --animate-pulse: pulse 1.6s var(--motion-easing-in-out) infinite;
+  /* Brandkit recipes (keyframes in src/brand/css/motion.css) for data-state
+     and breakpoint variants: `data-[state=open]:animate-dialog-in`. */
+  --animate-dialog-in: sg-dialog-in var(--motion-dialog-enter) both;
+  --animate-dialog-out: sg-dialog-out var(--motion-dialog-exit) both;
+  --animate-tooltip-in: sg-tooltip-in var(--motion-hover) both;
+  --animate-sheet-in: sg-sheet-in var(--motion-sheet-enter) both;
+  --animate-sheet-out: sg-sheet-out var(--motion-sheet-exit) both;
+  --animate-scrim-in: sg-fade-in var(--motion-scrim-enter) both;
+  --animate-scrim-out: sg-fade-out var(--motion-scrim-exit) both;
+  --animate-item-in: sg-item-in var(--motion-item-enter) both;
+  --animate-item-out: sg-item-out var(--motion-item-exit) both;
+  --animate-state-in: sg-state-in var(--motion-state-enter) both;
+  --animate-content-in: sg-content-in var(--motion-load-enter) both;
+}
+
+/* Durations from the brand motion tokens: `duration-fast` etc. */
+@utility duration-instant {
+  transition-duration: var(--motion-duration-instant);
+}
+@utility duration-fast {
+  transition-duration: var(--motion-duration-fast);
+}
+@utility duration-base {
+  transition-duration: var(--motion-duration-base);
+}
+@utility duration-moderate {
+  transition-duration: var(--motion-duration-moderate);
+}
+@utility duration-slow {
+  transition-duration: var(--motion-duration-slow);
+}
+@utility duration-slower {
+  transition-duration: var(--motion-duration-slower);
+}
+
+/* Data face: every number, address, hash, amount, timestamp, chain id. */
+@utility data {
+  font-family: var(--font-family-data);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Brand focus: the green double ring. */
+@utility focus-ring {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
+@layer base {
+  html {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-family-body);
+    line-height: var(--font-leading-normal);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  /* Root stays at the browser's 16px so rem-based breakpoints are standard;
+     body text is the brand's 15px. */
+  body {
+    font-size: var(--font-size-base);
+    min-height: 100dvh;
+    overflow-x: clip;
+  }
+
+  #root {
+    min-height: 100dvh;
+  }
+
+  :focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus);
+  }
+
+  ::selection {
+    background: var(--accent-tint);
+    color: var(--text);
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  /* Icons: Lucide on a 24px grid at a 1.75 stroke, square caps and mitred
+     joins to echo the mark (brand guidelines). */
+  svg.lucide {
+    stroke-width: 1.75;
+    stroke-linecap: square;
+    stroke-linejoin: miter;
+    flex: none;
+  }
+
+  /* Headlines 32px and up are tight and balanced. */
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+}
+
+/*
+  Screen changes: only the content region (.sg-route) travels, and it stays
+  inside its own box, so a page sliding in never passes over the chrome
+  (sidebar, top bar, bottom nav) beside it. The group pseudo-element has the
+  region's size and position; clipping it clips the moving snapshots.
+*/
+::view-transition-group(sg-route) {
+  overflow: clip;
+}
+
+/*
+  Never stack a third glass layer: while a modal
+  dialog (overlay glass, over a page that has pane glass) is open, toasts
+  drop to their solid fallback.
+*/
+@layer components {
+  :root:has(.sg-glass--overlay) .app-toast {
+    background: var(--glass-sheen), var(--surface-raised);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

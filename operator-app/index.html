@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <!-- Tauri replaces the token with a per-load CSP nonce; src/lib/csp.ts passes it to runtime <style> injectors. -->
+    <meta name="arbiter-style-nonce" content="__TAURI_STYLE_NONCE__" />
+    <title>Arbiter</title>
+    <link rel="icon" type="image/svg+xml" href="/src/brand/icon/favicon.svg" />
+    <!-- Blocking stylesheet: brand tokens, fonts and the --bg background before first paint. -->
+    <link rel="stylesheet" href="/src/styles/document.css" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

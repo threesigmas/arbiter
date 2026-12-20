@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-evm-grant-delete"
+description = "Enables the evm_grant_delete command without any pre-configured scope."
+commands.allow = ["evm_grant_delete"]
+
+[[permission]]
+identifier = "deny-evm-grant-delete"
+description = "Denies the evm_grant_delete command without any pre-configured scope."
+commands.deny = ["evm_grant_delete"]

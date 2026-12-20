@@ -1,0 +1,55 @@
+/*
+  3sigmas glass: translucent ink panes over the backdrop. Requires
+  tokens/tokens.css. Class prefix: sg-. Rules: DESIGN_SYSTEM.md §12.
+
+  Three levels (pane, raised, overlay), a scrim and a backdrop. All colour
+  comes from the --glass-* tokens, which tokens.css swaps for solid ink when
+  the engine has no backdrop-filter, the user asks for reduced
+  transparency, or <html data-sg-glass="solid"> is set.
+*/
+
+/* Paint once, on a box that fills the window and does not scroll (scroll
+   inside the panes), so the blur always has the same soft light to work on. */
+.sg-backdrop {
+  background-color: var(--bg);
+  background-image: var(--glass-backdrop);
+}
+
+.sg-glass {
+  --_fill: var(--glass-pane-fill);
+  --_blur: var(--glass-pane-blur);
+  --_saturate: var(--glass-pane-saturate);
+  background: var(--glass-sheen), var(--_fill);
+  -webkit-backdrop-filter: blur(var(--_blur)) saturate(var(--_saturate));
+  backdrop-filter: blur(var(--_blur)) saturate(var(--_saturate));
+  box-shadow: var(--glass-pane-shadow);
+  border-radius: var(--radius-md);
+  color: var(--text);
+}
+.sg-glass--raised {
+  --_fill: var(--glass-raised-fill);
+  --_blur: var(--glass-raised-blur);
+  --_saturate: var(--glass-raised-saturate);
+  box-shadow: var(--glass-raised-shadow);
+}
+.sg-glass--overlay {
+  --_fill: var(--glass-overlay-fill);
+  --_blur: var(--glass-overlay-blur);
+  --_saturate: var(--glass-overlay-saturate);
+  box-shadow: var(--glass-overlay-shadow);
+  border-radius: var(--radius-lg);
+}
+
+.sg-scrim { background: var(--glass-scrim); }
+
+/* Solid glass skips the blur pass altogether rather than running it at 0px. */
+@media (prefers-reduced-transparency: reduce) {
+  .sg-glass {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+:root[data-sg-glass="solid"] .sg-glass {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}

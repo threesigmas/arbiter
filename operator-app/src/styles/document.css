@@ -1,0 +1,38 @@
+/*
+  Loaded by index.html as a blocking <link rel="stylesheet">, so the brand
+  background is in place before first paint (no white flash, no inline
+  <style>, CSP-safe). Tailwind and component styles live in app.css.
+*/
+@import '../brand/tokens/tokens.css';
+
+/* Both families are bundled from src/brand; no remote origins. */
+@font-face {
+  font-family: 'Space Grotesk';
+  src: url('../brand/fonts/SpaceGrotesk-Variable.ttf') format('truetype');
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Geologica';
+  src: url('../brand/fonts/Geologica-Variable.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+html,
+body {
+  margin: 0;
+  color: var(--text);
+  color-scheme: dark;
+}
+
+/* The page colour lives on <html> (painted on the canvas from the first
+   frame). The body stays clear: the app's fixed .sg-backdrop sits behind
+   everything at z-index -1 (src/routes/__root.tsx), and a body background
+   would paint over it. */
+html {
+  background: var(--bg);
+}

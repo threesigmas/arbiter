@@ -1,0 +1,243 @@
+[workspace]
+# Own workspace: keeps the GUI dependency tree (tauri, webkit,
+# gtk, plugins) out of the server workspace's audit/vet. `[workspace.lints]`
+# below is a verbatim copy of `server/Cargo.toml`; `pnpm lints:check` fails if
+# they drift apart.
+members = ["."]
+resolver = "3"
+
+[package]
+name = "arbiter-operator-app"
+version = "0.1.0"
+description = "Arbiter operator console"
+authors = ["3sigmas Capital Management"]
+license = "Apache-2.0"
+repository = "https://github.com/threesigmas/arbiter"
+edition = "2024"
+rust-version = "1.95"
+default-run = "arbiter-operator-app"
+
+[lib]
+name = "arbiter_operator_app_lib"
+# staticlib/cdylib are needed for the Android/iOS builds.
+crate-type = ["staticlib", "cdylib", "rlib"]
+doctest = false
+
+[[bin]]
+name = "arbiter-operator-app"
+path = "src/main.rs"
+
+# An example, not a `[[bin]]`: the Tauri bundler ships every binary target in
+# the deb/rpm, and this tool must not be installed on operator machines.
+[[example]]
+name = "export-bindings"
+path = "examples/export-bindings.rs"
+
+[lints]
+workspace = true
+
+[build-dependencies]
+tauri-build = { version = "2.8.1", features = [] }
+
+[dependencies]
+arbiter-operator-client = { path = "../../server/crates/arbiter-operator-client" }
+arbiter-crypto = { path = "../../server/crates/arbiter-crypto" }
+arbiter-proto = { path = "../../server/crates/arbiter-proto" }
+arbiter-tokens-registry = { path = "../../server/crates/arbiter-tokens-registry" }
+
+tauri = { version = "2.13.1", features = [] }
+tauri-specta = { version = "=2.0.0-rc.30", features = ["derive", "typescript"] }
+specta = { version = "=2.0.0-rc.29", features = ["derive"] }
+specta-typescript = "=0.0.16"
+
+alloy-primitives = "1.5.7"
+async-trait = "0.1.89"
+base64 = "0.22.1"
+chrono = { version = "0.4.44", default-features = false, features = ["clock", "std"] }
+keyring-core = "1.1.0"
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0.149"
+sha2 = "0.10.9"
+thiserror = "2.0.18"
+tokio = { version = "1.52.1", features = ["sync", "time", "macros", "rt-multi-thread"] }
+tonic = { version = "0.14.5", default-features = false }
+tracing = "0.1.44"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+zeroize = "1.9.0"
+
+# Key store backends. The keyring 4.x ecosystem: keyring-core
+# plus one native store per platform, wired explicitly (the `keyring` facade's
+# `v1` feature does the same but cannot select the Secret Service runtime and
+# crypto backend, and has no mobile stores).
+[target.'cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))'.dependencies]
+# Pure-Rust Secret Service client (zbus + async-io, RustCrypto): no libdbus/openssl.
+zbus-secret-service-keyring-store = { version = "1.0.1", features = ["rt-async-io-crypto-rust"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+apple-native-keyring-store = { version = "1.0.3", features = ["keychain"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows-native-keyring-store = "1.1.0"
+
+[target.'cfg(target_os = "ios")'.dependencies]
+# Data-protection keychain, this-device-only items.
+apple-native-keyring-store = { version = "1.0.3", features = ["protected"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+android-native-keyring-store = "1.0.0"
+
+[target.'cfg(any(target_os = "android", target_os = "ios"))'.dependencies]
+tauri-plugin-biometric = "2.5.0"
+
+[dev-dependencies]
+rand = "0.10.1"
+tempfile = "3"
+# Integration test against the real server (tests/server_e2e.rs), same harness
+# as server/crates/arbiter-operator-client/tests/common.
+arbiter-server = { path = "../../server/crates/arbiter-server" }
+rustls = { version = "0.23.40", default-features = false, features = ["aws-lc-rs", "std"] }
+tokio-stream = { version = "0.1.18", features = ["net"] }
+# Mock runtime for tests/release_csp.rs (serves the embedded assets with their
+# CSP header, without a display).
+tauri = { version = "2.13.1", features = ["test"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+strip = "debuginfo"
+
+[workspace.lints.rust]
+missing_unsafe_on_extern = "deny"
+unsafe_attr_outside_unsafe = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+unstable_features = "deny"
+
+deprecated_safe_2024 = "warn"
+ffi_unwind_calls = "warn"
+linker_messages = "warn"
+
+elided_lifetimes_in_paths = "warn"
+explicit_outlives_requirements = "warn"
+impl-trait-overcaptures = "warn"
+impl-trait-redundant-captures = "warn"
+redundant_lifetimes = "warn"
+single_use_lifetimes = "warn"
+unused_lifetimes = "warn"
+
+macro_use_extern_crate = "warn"
+redundant_imports = "warn"
+unused_import_braces = "warn"
+unused_macro_rules = "warn"
+unused_qualifications = "warn"
+
+unit_bindings = "warn"
+
+# missing_docs = "warn" # ENABLE BY THE FIRST MAJOR VERSION!!
+unnameable_types = "warn"
+
+[workspace.lints.clippy]
+derive_partial_eq_without_eq = "allow" 
+future_not_send = "allow"
+inconsistent_struct_constructor = "allow"
+inline_always = "allow"
+missing_errors_doc = "allow"
+missing_fields_in_debug = "allow"
+missing_panics_doc = "allow"
+must_use_candidate = "allow"
+needless_pass_by_ref_mut = "allow"
+pub_underscore_fields = "allow"
+redundant_pub_crate = "allow" 
+uninhabited_references = "allow" # safe with unsafe_code = "forbid" and standard uninhabited pattern (match *self {})
+too-many-lines = "allow" # this is a very common pattern in server code, and it's not always possible to break it down into smaller modules without hurting readability
+
+# restriction lints
+alloc_instead_of_core = "warn"
+allow_attributes_without_reason = "warn"
+as_conversions = "warn"
+assertions_on_result_states = "warn"
+cfg_not_test = "warn"
+clone_on_ref_ptr = "warn"
+cognitive_complexity = "warn"
+create_dir = "warn"
+dbg_macro = "warn"
+decimal_literal_representation = "warn"
+default_union_representation = "warn"
+deref_by_slicing = "warn"
+disallowed_script_idents = "warn"
+doc_include_without_cfg = "warn"
+empty_drop = "warn"
+empty_enum_variants_with_brackets = "warn"
+empty_structs_with_brackets = "warn"
+exit = "warn"
+filetype_is_file = "warn"
+float_arithmetic = "warn"
+float_cmp_const = "warn"
+fn_to_numeric_cast_any = "warn"
+get_unwrap = "warn"
+if_then_some_else_none = "warn"
+indexing_slicing = "warn"
+infinite_loop = "warn"
+inline_asm_x86_att_syntax = "warn"
+inline_asm_x86_intel_syntax = "warn"
+integer_division = "warn"
+large_include_file = "warn"
+lossy_float_literal = "warn"
+map_with_unused_argument_over_ranges = "warn"
+mem_forget = "warn"
+missing_assert_message = "warn"
+mixed_read_write_in_expression = "warn"
+modulo_arithmetic = "warn"
+multiple_unsafe_ops_per_block = "warn"
+mutex_atomic = "warn"
+mutex_integer = "warn"
+needless_raw_strings = "warn"
+non_ascii_literal = "warn"
+non_zero_suggestions = "warn"
+pathbuf_init_then_push = "warn"
+pointer_format = "warn"
+precedence_bits = "warn"
+pub_without_shorthand = "warn"
+rc_buffer = "warn"
+rc_mutex = "warn"
+redundant_test_prefix = "warn"
+redundant_type_annotations = "warn"
+ref_patterns = "warn"
+renamed_function_params = "warn"
+rest_pat_in_fully_bound_structs = "warn"
+return_and_then = "warn"
+semicolon_inside_block = "warn"
+str_to_string = "warn"
+string_add = "warn"
+string_lit_chars_any = "warn"
+string_slice = "warn"
+suspicious_xor_used_as_pow = "warn"
+try_err = "warn"
+undocumented_unsafe_blocks = "warn"
+uninlined_format_args = "warn"
+unnecessary_safety_comment = "warn"
+unnecessary_safety_doc = "warn"
+unnecessary_self_imports = "warn"
+unneeded_field_pattern = "warn"
+unused_result_ok = "warn"
+verbose_file_reads = "warn"
+
+# cargo lints
+negative_feature_names = "warn"
+redundant_feature_names = "warn"
+wildcard_dependencies = "warn"
+
+# ENABLE BY THE FIRST MAJOR VERSION!!
+# todo = "warn"
+# unimplemented = "warn"
+# panic = "warn"
+# panic_in_result_fn = "warn"
+# 
+# cargo_common_metadata = "warn"
+# multiple_crate_versions = "warn" # a controversial option since it's really difficult to maintain
+
+disallowed_methods = "deny"
+
+nursery = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+
+type_repetition_in_bounds = "allow"   # sometimes, it's better for readability this way

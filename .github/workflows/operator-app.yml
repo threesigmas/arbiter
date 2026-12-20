@@ -1,0 +1,92 @@
+name: operator-app
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/operator-app.yml'
+      - 'mise.toml'
+      - 'operator-app/**'
+      - 'protobufs/**'
+      - 'server/Cargo.lock'
+      - 'server/Cargo.toml'
+      - 'server/crates/arbiter-crypto/**'
+      - 'server/crates/arbiter-macros/**'
+      - 'server/crates/arbiter-operator-client/**'
+      - 'server/crates/arbiter-proto/**'
+      - 'server/crates/arbiter-server/**'
+      - 'server/crates/arbiter-tokens-registry/**'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/operator-app.yml'
+      - 'mise.toml'
+      - 'operator-app/**'
+      - 'protobufs/**'
+      - 'server/Cargo.lock'
+      - 'server/Cargo.toml'
+      - 'server/crates/arbiter-crypto/**'
+      - 'server/crates/arbiter-macros/**'
+      - 'server/crates/arbiter-operator-client/**'
+      - 'server/crates/arbiter-proto/**'
+      - 'server/crates/arbiter-server/**'
+      - 'server/crates/arbiter-tokens-registry/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+
+defaults:
+  run:
+    working-directory: operator-app
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      # Tauri's Linux build dependencies (WebKitGTK 4.1)
+      - run: sudo apt-get update && sudo apt-get install -y pkg-config build-essential libwebkit2gtk-4.1-dev libsoup-3.0-dev libgtk-3-dev librsvg2-dev libdbus-1-dev
+      - uses: jdx/mise-action@v3
+        with:
+          install_args: rust protoc node pnpm
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: operator-app/src-tauri
+          shared-key: operator-app-lint
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      # eslint (strict-type-checked, no direct invoke) and the raw-colour check
+      - run: pnpm lint
+      # src-tauri [workspace.lints] must equal server/Cargo.toml's
+      - run: pnpm lints:check
+      # the Tauri context embeds ../dist at compile time
+      - run: pnpm build
+      # fails when src/bindings.ts is out of date with the Rust commands, events and DTOs
+      - run: pnpm bindings:check
+      - run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: sudo apt-get update && sudo apt-get install -y pkg-config build-essential libwebkit2gtk-4.1-dev libsoup-3.0-dev libgtk-3-dev librsvg2-dev libdbus-1-dev
+      - uses: jdx/mise-action@v3
+        with:
+          install_args: rust protoc node pnpm
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: operator-app/src-tauri
+          shared-key: operator-app-test
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      - run: pnpm build
+      - run: cargo test --manifest-path src-tauri/Cargo.toml
+      # release assets are served with the strict CSP and a per-load style nonce
+      - run: pnpm test:csp
