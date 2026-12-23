@@ -256,7 +256,7 @@ end = "2027-03-14"
 
 [[trusted.group]]
 criteria = "safe-to-deploy"
-user-id = 1244 # ebfull
+user-id = 1244 # Sean Bowe (ebfull)
 start = "2019-10-08"
 end = "2027-03-14"
 
@@ -490,49 +490,49 @@ end = "2027-03-14"
 
 [[trusted.protoc-bin-vendored-linux-aarch_64]]
 criteria = "safe-to-deploy"
-user-id = 220 # Stepan Koltsov (stepancheg)
+user-id = 220
 start = "2022-02-07"
 end = "2027-03-14"
 
 [[trusted.protoc-bin-vendored-linux-ppcle_64]]
 criteria = "safe-to-deploy"
-user-id = 220 # Stepan Koltsov (stepancheg)
+user-id = 220
 start = "2022-02-07"
 end = "2027-03-14"
 
 [[trusted.protoc-bin-vendored-linux-s390_64]]
 criteria = "safe-to-deploy"
-user-id = 220 # Stepan Koltsov (stepancheg)
+user-id = 220
 start = "2025-07-21"
 end = "2027-03-14"
 
 [[trusted.protoc-bin-vendored-linux-x86_32]]
 criteria = "safe-to-deploy"
-user-id = 220 # Stepan Koltsov (stepancheg)
+user-id = 220
 start = "2022-02-07"
 end = "2027-03-14"
 
 [[trusted.protoc-bin-vendored-linux-x86_64]]
 criteria = "safe-to-deploy"
-user-id = 220 # Stepan Koltsov (stepancheg)
+user-id = 220
 start = "2022-02-07"
 end = "2027-03-14"
 
 [[trusted.protoc-bin-vendored-macos-aarch_64]]
 criteria = "safe-to-deploy"
-user-id = 220 # Stepan Koltsov (stepancheg)
+user-id = 220
 start = "2024-09-30"
 end = "2027-03-14"
 
 [[trusted.protoc-bin-vendored-macos-x86_64]]
 criteria = "safe-to-deploy"
-user-id = 220 # Stepan Koltsov (stepancheg)
+user-id = 220
 start = "2022-02-07"
 end = "2027-03-14"
 
 [[trusted.protoc-bin-vendored-win32]]
 criteria = "safe-to-deploy"
-user-id = 220 # Stepan Koltsov (stepancheg)
+user-id = 220
 start = "2022-02-07"
 end = "2027-03-14"
 
@@ -964,13 +964,13 @@ end = "2027-03-14"
 
 [[trusted.zerocopy]]
 criteria = "safe-to-deploy"
-user-id = 7178 # Joshua Liebow-Feeser (joshlf)
+user-id = 7178 # Josh Liebow-Feeser (joshlf)
 start = "2019-02-28"
 end = "2027-03-14"
 
 [[trusted.zerocopy-derive]]
 criteria = "safe-to-deploy"
-user-id = 7178 # Joshua Liebow-Feeser (joshlf)
+user-id = 7178 # Josh Liebow-Feeser (joshlf)
 start = "2019-02-28"
 end = "2027-03-14"
 
