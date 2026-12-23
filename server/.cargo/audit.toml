@@ -10,4 +10,17 @@
 #   - RSA decryption is never performed; we only verify public-key signatures.
 #   - The attack requires local, high-resolution timing access against the
 #     signing process, which is not exposed in our threat model.
-ignore = ["RUSTSEC-2023-0071"]
+ignore = [
+    "RUSTSEC-2023-0071",
+
+    # RUSTSEC-2026-0387: Timing variability issues in crypto-bigint 0.5.5 (patched in >=0.7.6 / >=0.7.9).
+    # Unfixable here because crypto-bigint 0.5.5 is pulled in transitively via
+    # alloy -> {alloy-primitives, alloy-signer, alloy-signer-local, alloy-consensus} ->
+    # k256 0.13.4 -> elliptic-curve 0.13.8 -> crypto-bigint 0.5.5.
+    # Even the latest upstream alloy (2.9.1) and alloy-primitives (1.8.1) still require
+    # k256 ^0.13 and elliptic-curve ^0.13 (final 0.13 release, pinned to crypto-bigint ^0.5),
+    # and arbiter-server's SafeSigner passes k256 types directly to alloy.
+    # Unblocked once alloy upgrades to k256 0.14 / elliptic-curve 0.14 (which depend on
+    # crypto-bigint >=0.7); bump alloy + k256 and remove this entry then.
+    "RUSTSEC-2026-0387",
+]
